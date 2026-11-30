@@ -62,13 +62,13 @@ math { font-size: 1.05em; } math[display="block"] { margin: 0.3rem 0; overflow-x
 </style>
 
 <main>
-<span class="step">Orientation · updated 27 Nov 2026 · Each hypothesis has a first answer</span>
+<span class="step">Orientation · updated 30 Nov 2026 · Each hypothesis has a first answer</span>
 <h1>What does looping a layer do to fine-tuning?</h1>
 <p class="lede">Inkling 2 Mini runs its middle 12 layers three times per token, reusing the same weights each time. We want to know how that reuse changes training when we fine-tune the model. This page teaches the ideas from scratch, then reports what we have measured and decided so far.</p>
 
 <div class="panel status">
-  <div><b>Where we are.</b> The feasibility probes are done, and so are three training pilots, two controls, runs that train on one hop count at a time with a second random seed, and probes of what sets the stability edge. Each of our three hypotheses now has a first answer, summed up in the section after Step 16.</div>
-  <div><b>Main findings so far.</b> The gradient is about two times larger in the looped layers once a steady trend with depth is removed (Step 9), and at the start 0.95 of it sits in the loop whatever the task depth (Step 10). All three optimizers learn the task. AdamW and Dimuon spread the trained adapter evenly over the layers and make the model take 2 to 4 hops on every prompt (Step 11). SGD mode keeps the gradient's shape, with 0.95 of the adapter in the loop, and keeps one-hop lookups, but it collapses above an effective rate between \(5 \times 10^{-4}\) and \(8.7 \times 10^{-4}\) (Step 13). A low-rate AdamW control is still nearly flat (Step 14). Adapters trained on four hops and on two hops have the same looped share to within the noise between seeds, though the four-hop ones put more weight in the middle of the loop (Step 15). The stability edge tracks the total size of the first update, which cannot tell whether the loop sets it (Step 16). Step 15 rests on two seeds and most other results on one run per setting, so these suggest rather than establish.</div>
+  <div><b>Where we are.</b> The feasibility probes are done, and so are three training pilots, two controls, runs that train on one hop count at a time with a second random seed, probes of what sets the stability edge, 250-step runs and a replay of a late collapse. Each of our three hypotheses now has a first answer, summed up in the section after Step 17.</div>
+  <div><b>Main findings so far.</b> The gradient is about two times larger in the looped layers once a steady trend with depth is removed (Step 9), and at the start 0.95 of it sits in the loop whatever the task depth (Step 10). All three optimizers learn the task. AdamW and Dimuon spread the trained adapter evenly over the layers and make the model take 2 to 4 hops on every prompt (Step 11). SGD mode keeps the gradient's shape, with 0.95 of the adapter in the loop, and keeps one-hop lookups, but in short probes it collapses above an effective rate between \(5 \times 10^{-4}\) and \(8.7 \times 10^{-4}\) (Step 13). A low-rate AdamW control is still nearly flat (Step 14). Adapters trained on four hops and on two hops have the same looped share to within the noise between seeds, though the four-hop ones put more weight in the middle of the loop (Step 15). The stability edge tracks the total size of the first update, which cannot tell whether the loop sets it (Step 16). Run to convergence, the four-hop adapters hold 0.128 to 0.168 more of their looped weight mid-loop, though no matched-size comparison can say why. One of them collapsed at step 184 at our working rate, and the training service does not repeat a run exactly (Step 17). Step 15 rests on two seeds and most other results on one run per setting, so these suggest rather than establish.</div>
   <div><b>Correction from the review.</b> The model's three passes are not simply chained. Each pass restarts from the same input and receives a gated message from the previous pass. Step 6 explains this and Step 8 gives the revised prediction.</div>
   <div><b>Blocked.</b> Uploading an edited adapter is disabled on this account, so the planned perturbation test is cancelled. Training clients also have to run one at a time. Every run uses the free model.</div>
 </div>
@@ -96,6 +96,7 @@ math { font-size: 1.05em; } math[display="block"] { margin: 0.3rem 0; overflow-x
   <li>Two controls.</li>
   <li>Does a deeper task move weight into the loop?</li>
   <li>What sets the stability edge?</li>
+  <li>Running longer, the shift holds and one run collapses.</li>
 </ol>
 <p>After the steps come where the three hypotheses stand, what we will do next, a summary, decisions, common misconceptions and blind spots.</p>
 
@@ -798,7 +799,7 @@ $$\Delta\theta \approx -\frac{\eta}{\epsilon}\,\hat m.$$
 <tr><td>\(1.5 \times 10^{-3}\)</td><td>3.00</td><td>150</td><td>collapsed</td></tr>
 </table></div>
 <p>A first run at \(5 \times 10^{-4}\) was stopped at step 16 on a loss plateau and called collapsed. A 30-step rerun left the plateau, so that call was wrong. Since then a run counts as collapsed only by the rule above.</p>
-<p>So the edge lies between \(\eta_{\text{eff}} = 5 \times 10^{-4}\) and \(8.7 \times 10^{-4}\). The last rate that learned had a first step about a third the size of AdamW's working first step (1.01 against 3.08). The first rate that collapsed had a first step a bit over half of it (1.77).</p>
+<p>So the edge lies between \(\eta_{\text{eff}} = 5 \times 10^{-4}\) and \(8.7 \times 10^{-4}\). The last rate that learned had a first step about a third the size of AdamW's working first step (1.01 against 3.08). The first rate that collapsed had a first step a bit over half of it (1.77). The two rates that bracket it ran only 30 steps. In Step 17 a run at \(2.9 \times 10^{-4}\) collapsed after more than 150 steps, so the edge depends on how long a run lasts.</p>
 <p>Step 4 explains why a gradient-following optimizer can have an edge at all. Plain gradient descent is stable only while \(\eta\) stays below \(2/\lambda\) in the sharpest direction. Sign descent caps every entry's step at \(\eta\). Gradient descent does not, so the entries with large gradients take large steps. At \(5 \times 10^{-4}\) the largest first-step entry moved 0.030, about 55 times AdamW's per-entry step of \(5.4 \times 10^{-4}\), even though SGD mode's whole step was a third of AdamW's.</p>
 <p class="note">What this does not show. It does not show that the looped layers set the edge. That is our second hypothesis (H2), that the looped layers set the largest stable rate. Step 16 probes the edge by module group and explains why Tinker's settings cannot test it. The collapse is also not the blow-up of Step 4, so the bowl picture is a guide and not an explanation. Each rate is a single run.</p>
 <p class="take">Takeaway. A gradient-following optimizer keeps the gradient's shape, with 0.95 of the adapter in the loop, and keeps the one-hop skills, but it collapses to a uniform guess above an effective rate between \(5 \times 10^{-4}\) and \(8.7 \times 10^{-4}\).</p>
@@ -921,7 +922,7 @@ $$\Delta\theta \approx -\frac{\eta}{\epsilon}\,\hat m.$$
 
 <h2><span class="step">Step 15</span>Does a deeper task move weight into the loop?</h2>
 <p>Steps 11 to 14 trained every adapter on a mix of \(k = 2, 3, 4\). One adapter then serves all three depths, so it cannot show whether depth changes where weight lands. This step trains one adapter per task and compares them.</p>
-<p>The question is our third hypothesis, H3 for short. It says that as the hop count rises, a larger share of adapter weight lands in the looped layers, more than the reverse-lookup control produces. The reverse control is hard but needs only one lookup. The section after Step 16 lists all three hypotheses.</p>
+<p>The question is our third hypothesis, H3 for short. It says that as the hop count rises, a larger share of adapter weight lands in the looped layers, more than the reverse-lookup control produces. The reverse control is hard but needs only one lookup. The section after Step 17 lists all three hypotheses.</p>
 <p>Every run uses SGD mode from Step 12 at \(\eta_{\text{eff}} = 2.9 \times 10^{-4}\), rank 8, batches of 32 and no weight decay. Each trains for exactly 100 steps with early stopping off, so the adapters are compared after equal training. One adapter trains on \(k = 2\) only, one on \(k = 4\) only and one on reverse lookup only.</p>
 <p>The \(k = 2\) and \(k = 4\) adapters were each trained twice, with LoRA seeds 0 and 1. The <em>LoRA seed</em> is the random seed that draws the starting \(A\) matrices. The training data are the same for both seeds. The reverse adapter has seed 0 only.</p>
 
@@ -1067,7 +1068,7 @@ $$\min \Delta_{\text{task}}(M) = 0.075 \;>\; \max |\Delta_{\text{seed}}(M)| = 0.
 <tr><td>Both (Step 14, Control 2)</td><td>\(5 \times 10^{-4}\) (1.01)</td><td>\(8.7 \times 10^{-4}\) (1.76)</td></tr>
 </table></div>
 <p>Rates are values of \(\eta_{\text{eff}}\). The number in brackets is the size of the run's first update, explained below. The output layer's adapter is off in every row. The rate \(1.1 \times 10^{-3}\) was added to the grid because both single groups learned at \(8.7 \times 10^{-4}\) and collapsed at \(1.5 \times 10^{-3}\). Experts only also learned at \(8.7 \times 10^{-4}\), and attention only also collapsed at \(1.5 \times 10^{-3}\).</p>
-<p>Attention alone has the lower edge. The experts' edge is higher by a factor between 1 and 1.72. At the closest the two brackets touch at \(1.1 \times 10^{-3}\), a factor of 1, and at the widest they give \(1.5 / 0.87 = 1.72\). Both groups together have a lower edge than either alone.</p>
+<p>Attention alone has the lower edge. The experts' edge is higher by a factor between 1 and 1.72. At the closest the two brackets touch at \(1.1 \times 10^{-3}\), a factor of 1, and at the widest they give \(1.5 / 0.87 = 1.72\). Both groups together have a lower edge than either alone. These are 40-step probes. Over 150 or more steps a run at \(2.9 \times 10^{-4}\) collapsed (Step 17), so the edge depends on how long a run lasts.</p>
 
 <details><summary>Pause and predict. Why would training both groups together collapse at a lower rate than training either one alone?</summary>
 <p>With both groups on, more matrices move at once, so the whole first update is larger at the same rate. At \(8.7 \times 10^{-4}\) it is 1.29 for attention, 1.03 for the experts and 1.76 for both. (The runs draw different random \(A\) matrices, so the single-group sizes do not combine exactly into the joint one.) The next part shows that the size of that update sorts all the runs.</p></details>
@@ -1116,20 +1117,196 @@ $$\|\Delta B_1\|_F \le 1.29 \;\Rightarrow\; \text{learned}, \qquad \|\Delta B_1\
 <p class="note">Limits. One run per setting, and run-to-run noise (repeated runs differ by about 1% in loss at step 2) could flip an outcome near the edge. Changing the module set also changes the random \(A\) draws, so a single-group run is not a subset of the all-modules run. This is probably why its looped share is 0.92 rather than 0.94. Only the first 10 steps of the all-modules runs were exported.</p>
 <p class="take">Takeaway. Across module groups the edge tracks the total size of the first update, and in its first 10 steps a collapsing run shows no layer-specific growth, but with no per-layer switch on Tinker this cannot say whether the loop sets the edge.</p>
 
+<h2><span class="step">Step 17</span>Running longer, the shift holds and one run collapses</h2>
+<p>Step 15 measured the \(k = 4\) adapters at step 100, before they had finished learning. Here three runs repeat that setup for 250 steps. Two train on \(k = 4\), with LoRA seeds 0 and 1, and one trains on \(k = 2\) with seed 0. Each exports its adapter after steps 50, 100, 150, 200 and 250. All settings are those of Step 15, so SGD mode at \(\eta_{\text{eff}} = 2.9 \times 10^{-4}\), rank 8 and batches of 32.</p>
+<p>Two results come out. At convergence the \(k = 4\) adapters hold more of their looped weight in the middle of the loop than in Step 15, well beyond the seed noise. And the seed 0 \(k = 4\) run learned the task and then collapsed at step 184, at our working rate.</p>
+
+<h3>At convergence the shift toward the middle holds</h3>
+<p>The \(k = 2\) adapter has converged by step 50. Its \(\|B\|_F\) grows by 3% from step 50 to step 250 (1.059 to 1.094), and its middle share \(M\) stays at 0.476. The seed 1 \(k = 4\) adapter scores 1.00 on \(k = 4\) from step 150 on and changes little after that (norm 1.760 to 1.804, \(M\) 0.643 to 0.644). The seed 0 \(k = 4\) adapter also scored 1.00 at step 150, then collapsed. Its later exports are excluded from every comparison.</p>
+<div class="panel">
+  <p class="try">Read the chart. Each line is one run, with a dot at each export. The grey line is the \(k = 2\) adapter. The two teal lines are the \(k = 4\) adapters. Hollow dots on the thin dotted segment are seed 0 after its collapse.</p>
+<svg viewBox="0 0 660 300" role="img" aria-label="Middle share M against training step for three 250-step SGD-mode runs. The k = 2 run stays at 0.476. Both k = 4 runs rise to 0.60 to 0.65. Seed 0 points after its collapse are hollow">
+<rect x="60" y="20" width="440" height="230" fill="none" stroke="var(--line)"/>
+<line x1="60" x2="500" y1="240.4" y2="240.4" stroke="var(--line)" stroke-dasharray="2 4"/><text x="52" y="244.4" text-anchor="end">0.45</text>
+<line x1="60" x2="500" y1="192.5" y2="192.5" stroke="var(--line)" stroke-dasharray="2 4"/><text x="52" y="196.5" text-anchor="end">0.50</text>
+<line x1="60" x2="500" y1="144.6" y2="144.6" stroke="var(--line)" stroke-dasharray="2 4"/><text x="52" y="148.6" text-anchor="end">0.55</text>
+<line x1="60" x2="500" y1="96.7" y2="96.7" stroke="var(--line)" stroke-dasharray="2 4"/><text x="52" y="100.7" text-anchor="end">0.60</text>
+<line x1="60" x2="500" y1="48.8" y2="48.8" stroke="var(--line)" stroke-dasharray="2 4"/><text x="52" y="52.8" text-anchor="end">0.65</text>
+<text x="60.0" y="268" text-anchor="middle">50</text>
+<text x="170.0" y="268" text-anchor="middle">100</text>
+<text x="280.0" y="268" text-anchor="middle">150</text>
+<text x="390.0" y="268" text-anchor="middle">200</text>
+<text x="500.0" y="268" text-anchor="middle">250</text>
+<text x="280" y="292" text-anchor="middle">training step</text>
+<text transform="translate(16 135) rotate(-90)" text-anchor="middle">middle share M</text>
+<polyline fill="none" style="stroke:var(--muted)" stroke-width="2.5" stroke-dasharray="" points="60.0,215.5 170.0,216.0 280.0,215.4 390.0,215.7 500.0,215.9"/>
+<circle cx="60.0" cy="215.5" r="5.5" style="fill:var(--muted)" stroke="var(--panel)" stroke-width="1.5"/>
+<circle cx="170.0" cy="216.0" r="5.5" style="fill:var(--muted)" stroke="var(--panel)" stroke-width="1.5"/>
+<circle cx="280.0" cy="215.4" r="5.5" style="fill:var(--muted)" stroke="var(--panel)" stroke-width="1.5"/>
+<circle cx="390.0" cy="215.7" r="5.5" style="fill:var(--muted)" stroke="var(--panel)" stroke-width="1.5"/>
+<circle cx="500.0" cy="215.9" r="5.5" style="fill:var(--muted)" stroke="var(--panel)" stroke-width="1.5"/>
+<text x="510" y="219.9" style="fill:var(--muted);font-weight:600">k = 2, seed 0</text>
+<polyline fill="none" style="stroke:var(--c-sgd)" stroke-width="2.5" stroke-dasharray="6 4" points="60.0,217.9 170.0,94.5 280.0,55.9 390.0,55.8 500.0,54.9"/>
+<circle cx="60.0" cy="217.9" r="5.5" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1.5"/>
+<circle cx="170.0" cy="94.5" r="5.5" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1.5"/>
+<circle cx="280.0" cy="55.9" r="5.5" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1.5"/>
+<circle cx="390.0" cy="55.8" r="5.5" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1.5"/>
+<circle cx="500.0" cy="54.9" r="5.5" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1.5"/>
+<text x="510" y="68.9" style="fill:var(--c-sgd);font-weight:600">k = 4, seed 1</text>
+<polyline fill="none" style="stroke:var(--c-sgd)" stroke-width="2.5" stroke-dasharray="" points="60.0,225.5 170.0,129.6 280.0,93.7"/>
+<polyline fill="none" style="stroke:var(--c-sgd)" stroke-width="1.5" stroke-dasharray="2 3" points="280.0,93.7 390.0,49.0 500.0,47.3"/>
+<circle cx="60.0" cy="225.5" r="5.5" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1.5"/>
+<circle cx="170.0" cy="129.6" r="5.5" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1.5"/>
+<circle cx="280.0" cy="93.7" r="5.5" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1.5"/>
+<circle cx="390.0" cy="49.0" r="5" style="fill:var(--panel);stroke:var(--c-sgd)" stroke-width="2.5"/>
+<circle cx="500.0" cy="47.3" r="5" style="fill:var(--panel);stroke:var(--c-sgd)" stroke-width="2.5"/>
+<text x="510" y="43.3" style="fill:var(--c-sgd);font-weight:600">k = 4, seed 0</text>
+<text x="390.0" y="34.8" text-anchor="middle">after collapse</text>
+</svg>
+  <p class="try">From <code>long_tables.json</code>. \(M\) is the share of the looped squared norm in layers 10 to 13, as in Step 15.</p>
+</div>
+<p>To compare at convergence, take each \(k = 4\) adapter at its last export before any collapse that scores at least 0.9 on \(k = 4\). Subtract the \(k = 2\) adapter at step 250. Seed 0 at step 150 has \(M\) higher by 0.128, and seed 1 at step 250 by 0.168. At step 100, Step 15 found 0.075 to 0.088. The noise to judge this against is the seed gap. At step 150 the two \(k = 4\) seeds differ in \(M\) by 0.039, so the smaller task gap is 3.3 times the seed gap (\(0.128 / 0.039\)).</p>
+<p>Rerunning the same setup also moves \(M\). At step 100 the 250-step runs differ from the 100-step runs of Step 15 by 0.006 in \(M\) for seed 0 and 0.056 for seed 1. The two seed 1 runs scored 0.97 and 0.77 on \(k = 4\) at step 100, so they were at different points of learning when compared. The task gaps of 0.128 and 0.168 are larger than either.</p>
+<p>The looped share \(S\) still does not separate the tasks. The converged differences are \(+0.010\) and \(+0.007\), the size of the seed gaps.</p>
+<p class="note">What this does not show. It does not show that the hop count causes the shift. A fair test would compare two trained adapters of the same size, and these runs cannot. The \(k = 2\) adapter stops growing at \(\|B\|_F = 1.09\). The \(k = 4\) exports closest to that size are at step 50 (1.334 and 1.268), when they scored 0.03 on \(k = 4\) and their \(M\) (0.466 and 0.473) equalled the \(k = 2\) value. Within each \(k = 4\) run \(M\) rises together with norm and with accuracy. So hop count, how far training has gone, and how far the adapter has moved stay confounded. There is also one \(k = 2\) seed.</p>
+
+<h3>The seed 0 run collapses after it has learned</h3>
+<p>Up to step 183 the seed 0 \(k = 4\) run looked healthy. Over steps 151 to 183 its median train loss was 0.010. 24 of those 33 steps lay between 0.0019 and 0.051, and the other 9 were spikes between 0.111 and 0.340. Step 183 had loss 0.035. Step 184 had loss 5.649.</p>
+<div class="panel">
+  <p class="try">Read the chart. The vertical axis is logarithmic, so each gridline is ten times the one below. Find the spikes before step 184, then the jump at step 184.</p>
+<svg viewBox="0 0 660 300" role="img" aria-label="Training loss on a log scale for steps 140 to 200 of the seed 0 k = 4 run. The loss sits between 0.002 and 0.05 with spikes to 0.3, jumps to 5.65 at step 184, and stays near ln 26 after step 186">
+<rect x="60" y="16" width="510" height="234" fill="none" stroke="var(--line)"/>
+<line x1="60" x2="570" y1="250.0" y2="250.0" stroke="var(--line)" stroke-dasharray="2 4"/><text x="52" y="254.0" text-anchor="end">0.001</text>
+<line x1="60" x2="570" y1="191.5" y2="191.5" stroke="var(--line)" stroke-dasharray="2 4"/><text x="52" y="195.5" text-anchor="end">0.01</text>
+<line x1="60" x2="570" y1="133.0" y2="133.0" stroke="var(--line)" stroke-dasharray="2 4"/><text x="52" y="137.0" text-anchor="end">0.1</text>
+<line x1="60" x2="570" y1="74.5" y2="74.5" stroke="var(--line)" stroke-dasharray="2 4"/><text x="52" y="78.5" text-anchor="end">1</text>
+<line x1="60" x2="570" y1="16.0" y2="16.0" stroke="var(--line)" stroke-dasharray="2 4"/><text x="52" y="20.0" text-anchor="end">10</text>
+<text x="60.0" y="268" text-anchor="middle">140</text>
+<text x="145.0" y="268" text-anchor="middle">150</text>
+<text x="230.0" y="268" text-anchor="middle">160</text>
+<text x="315.0" y="268" text-anchor="middle">170</text>
+<text x="400.0" y="268" text-anchor="middle">180</text>
+<text x="485.0" y="268" text-anchor="middle">190</text>
+<text x="570.0" y="268" text-anchor="middle">200</text>
+<text x="315" y="292" text-anchor="middle">training step</text>
+<text transform="translate(16 133) rotate(-90)" text-anchor="middle">training loss (nats, log scale)</text>
+<line x1="60" x2="570" y1="44.5" y2="44.5" stroke="var(--muted)" stroke-dasharray="3 4"/><text x="576" y="48.5">ln 26</text>
+<polyline fill="none" style="stroke:var(--c-sgd)" stroke-width="2" stroke-linejoin="round" points="60.0,202.9 68.5,213.0 77.0,201.3 85.5,171.1 94.0,185.0 102.5,177.9 111.0,188.4 119.5,168.7 128.0,214.5 136.5,194.5 145.0,169.4 153.5,121.9 162.0,204.3 170.5,203.0 179.0,203.1 187.5,122.7 196.0,170.7 204.5,195.9 213.0,199.5 221.5,197.4 230.0,190.6 238.5,193.8 247.0,103.9 255.5,177.5 264.0,169.7 272.5,150.0 281.0,195.1 289.5,153.1 298.0,205.6 306.5,210.1 315.0,104.5 323.5,221.7 332.0,194.1 340.5,207.8 349.0,108.9 357.5,101.9 366.0,169.8 374.5,209.8 383.0,221.4 391.5,117.7 400.0,233.7 408.5,111.3 417.0,130.4 425.5,159.6 434.0,30.5 442.5,99.7 451.0,50.8 459.5,44.0 468.0,42.6 476.5,40.0 485.0,42.4 493.5,41.3 502.0,40.4 510.5,42.0 519.0,42.4 527.5,42.9 536.0,43.2 544.5,43.9 553.0,43.9 561.5,44.3 570.0,44.2"/>
+<circle cx="60.0" cy="202.9" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="68.5" cy="213.0" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="77.0" cy="201.3" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="85.5" cy="171.1" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="94.0" cy="185.0" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="102.5" cy="177.9" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="111.0" cy="188.4" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="119.5" cy="168.7" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="128.0" cy="214.5" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="136.5" cy="194.5" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="145.0" cy="169.4" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="153.5" cy="121.9" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="162.0" cy="204.3" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="170.5" cy="203.0" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="179.0" cy="203.1" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="187.5" cy="122.7" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="196.0" cy="170.7" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="204.5" cy="195.9" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="213.0" cy="199.5" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="221.5" cy="197.4" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="230.0" cy="190.6" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="238.5" cy="193.8" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="247.0" cy="103.9" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="255.5" cy="177.5" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="264.0" cy="169.7" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="272.5" cy="150.0" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="281.0" cy="195.1" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="289.5" cy="153.1" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="298.0" cy="205.6" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="306.5" cy="210.1" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="315.0" cy="104.5" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="323.5" cy="221.7" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="332.0" cy="194.1" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="340.5" cy="207.8" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="349.0" cy="108.9" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="357.5" cy="101.9" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="366.0" cy="169.8" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="374.5" cy="209.8" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="383.0" cy="221.4" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="391.5" cy="117.7" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="400.0" cy="233.7" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="408.5" cy="111.3" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="417.0" cy="130.4" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="425.5" cy="159.6" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="434.0" cy="30.5" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="442.5" cy="99.7" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="451.0" cy="50.8" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="459.5" cy="44.0" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="468.0" cy="42.6" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="476.5" cy="40.0" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="485.0" cy="42.4" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="493.5" cy="41.3" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="502.0" cy="40.4" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="510.5" cy="42.0" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="519.0" cy="42.4" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="527.5" cy="42.9" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="536.0" cy="43.2" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="544.5" cy="43.9" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="553.0" cy="43.9" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="561.5" cy="44.3" r="2.5" style="fill:var(--c-sgd)"/>
+<circle cx="570.0" cy="44.2" r="2.5" style="fill:var(--c-sgd)"/>
+<text x="426.0" y="34.5" text-anchor="end" style="fill:var(--fg);font-weight:600">step 184, 5.65</text>
+<text x="238.5" y="91.1" text-anchor="middle">spikes to 0.11 to 0.34</text>
+</svg>
+  <p class="try">From <code>sgd_k4_s0_long/train_log.jsonl</code>, the mean loss over the batch of 32 at each step. The dotted line is \(\ln\,26 \approx 3.26\), the loss of a uniform guess.</p>
+</div>
+<p>The loss at step \(t\) is measured before update \(t\), so the update of step 183 or an earlier one broke the weights. The loss dropped to 0.370 at step 185, rose to 2.539 at step 186 and never came back. Over steps 201 to 250 it stayed between 3.20 and 3.34, close to \(\ln\,26\). Accuracy on \(k = 4\) was 0.07 at step 200 and 0.10 at step 250. The adapter grew from \(\|B\|_F = 1.913\) at step 150 to 4.754 at step 200 and 5.460 at step 250. No API errors or SDK warnings were logged.</p>
+<p>This is a different failure from the collapses of Steps 13 and 16. Those runs used rates above the edge and broke early in training. This run used \(\eta_{\text{eff}} = 2.9 \times 10^{-4}\), a rate that learned in Step 13 and sits below the edge found there, and broke only after it had converged. The seed 1 run at the same rate had 2 spikes above 0.1 in steps 151 to 250 and did not collapse.</p>
+
+<h3>Replaying the collapse</h3>
+<p>Was the collapse fixed by the state at step 150? To find out we reloaded that state, the weights together with Adam's running averages, and trained steps 151 to 200 on \(k = 4\) again. Each version of this replay is called an <em>arm</em>, and each arm is one run. Two arms change nothing. Two clip the gradient. <em>Gradient clipping</em> rescales the gradient whenever its norm is above a threshold, so that its norm never exceeds the threshold. A threshold of 1500 is about the gradient norm of the first training step, and 150 is a tenth of that, a guess. One arm halves the rate, and one draws different training batches.</p>
+<p>Here an arm counts as having gone above loss 2 if its train loss exceeds 2 at any step from 151 to 200.</p>
+<div class="scroll"><table>
+<tr><th>Arm</th><th>Above loss 2</th><th>Largest loss (step)</th><th>Steps above 0.1, of 50</th><th>\(k = 4\) accuracy at 200</th><th>\(\|B\|_F\) at 200</th></tr>
+<tr><td>Original run</td><td>yes, from 184</td><td>5.649 (184)</td><td>26</td><td>0.07</td><td>4.754</td></tr>
+<tr><td>A, exact replay</td><td>yes, from 160, recovered</td><td>3.145 (160)</td><td>21</td><td>1.00</td><td>2.710</td></tr>
+<tr><td>A2, second exact replay</td><td>no</td><td>0.560 (185)</td><td>19</td><td>0.93</td><td>2.249</td></tr>
+<tr><td>B1500, clip at 1500</td><td>no</td><td>0.325 (169)</td><td>6</td><td>1.00</td><td>2.027</td></tr>
+<tr><td>B150, clip at 150</td><td>no</td><td>0.387 (179)</td><td>5</td><td>1.00</td><td>1.943</td></tr>
+<tr><td>C, half rate</td><td>no</td><td>0.490 (185)</td><td>5</td><td>1.00</td><td>1.927</td></tr>
+<tr><td>D, new data order</td><td>yes, from 185, partly recovered</td><td>6.037 (185)</td><td>37</td><td>0.73</td><td>2.417</td></tr>
+</table></div>
+<p>The half-rate arm C uses \(\eta_{\text{eff}} = 1.45 \times 10^{-4}\). At step 150 the adapter had \(\|B\|_F = 1.913\).</p>
+<p>The service that trains the model is not deterministic. In A, A2, B1500, B150 and C the loss at step 151 equals the original to every printed digit (0.15504110156234674). So the step-150 state loaded correctly, and the forward pass on the same batch repeats. The loss at step 152 already differs. It was 0.00604 in the original, 0.00738 in A and 0.01297 in A2, so the update of step 151 came out different each time. Fresh runs with identical settings do the same and differ from step 2 on. No replay can follow the original step for step.</p>
+<p>The collapse does not repeat at step 184. A blew up at step 160 and was back below 0.1 by step 190. A2 never went above 0.56. What does repeat is a phase of frequent spikes. The four runs at the full rate (the original, A, A2 and D) spiked above 0.1 on 19 to 37 of 50 steps, and three of them went above loss 2. The new data order D collapsed at step 185, so the original batches are not the cause.</p>
+<p>Clipping at either threshold and the half rate had far fewer spikes, 5 or 6 of 50 steps, and none went above 0.49. This fits a step-size instability. The loss surface near the step-150 state would be too sharp for \(2.9 \times 10^{-4}\) but not for half of it.</p>
+<p class="note">What this does not show. It does not show that clipping or the half rate prevents collapse. Each arm is one run of 50 steps, and the unchanged replay A2 did not collapse either. It also does not show why the instability starts after convergence, since sharpness was not measured. Tinker reports no gradient norms after step 1, so we cannot tell which clip threshold was ever reached.</p>
+<p>This changes how to read the stability edge of Steps 13 and 16. Those probes ran 30 to 40 steps and put the edge between \(5 \times 10^{-4}\) and \(8.7 \times 10^{-4}\). Over 150 or more steps a run at \(2.9 \times 10^{-4}\) collapsed, so the edge depends on how long the run lasts.</p>
+
+<h3>Where the collapse moved the adapter</h3>
+<p>Compare the seed 0 adapter at step 200 with the same adapter at step 150. For each block of layers, divide its \(B\) norm at step 200 by its \(B\) norm at step 150. Call that the block's growth factor. A factor of 1 means the block did not change size.</p>
+<div class="scroll"><table>
+<tr><th>Adapters</th><th>All layers</th><th>Layers 0 to 5</th><th>Loop, layers 6 to 17</th><th>Layers 18 to 23</th></tr>
+<tr><td>All modules</td><td>2.49</td><td>2.37</td><td>2.50</td><td>1.11</td></tr>
+<tr><td>Attention</td><td>2.66</td><td>2.47</td><td>2.68</td><td>1.11</td></tr>
+<tr><td>Experts</td><td>1.91</td><td>2.19</td><td>1.89</td><td>1.14</td></tr>
+</table></div>
+<p>The jump is not concentrated in the loop. Every layer from 0 to 17 grew by a factor between 2.02 and 2.97, and the loop (2.50) differs little from the layers before it (2.37). The layers after the loop, 18 to 23, grew by only 1.11. Attention grew more than the experts, 2.66 against 1.91. Step 16 found that attention also has the lower edge when trained alone.</p>
+<p>So the collapse scaled up the profile that was already there in layers 0 to 17. <b>Example.</b> Layers 11 and 12 held 0.21 and 0.25 of the squared norm at step 150, and they received 0.26 and 0.29 of the squared norm the collapse added. Because layers 18 to 23 barely grew, \(M\) still rose from 0.603 to 0.650, which is why the chart above draws those exports hollow. The replays A and D, which also went above loss 2, grew in the same shape. Their per-layer growth profiles have cosine similarity 0.989 and 0.975 with the original's.</p>
+<p class="take">Takeaway. At convergence a \(k = 4\) adapter puts 0.128 to 0.168 more of its looped weight in layers 10 to 13 than a \(k = 2\) adapter, more than three times the seed gap, but no matched-size comparison exists, so the cause is not isolated. At the working rate a converged run can still collapse, the training service does not repeat a run, and one run per replay arm cannot show that clipping prevents it.</p>
+
 <h2>Where the three hypotheses stand</h2>
 <p>The project set out three hypotheses. Each now has a first answer.</p>
 <div class="scroll"><table>
 <tr><th>Hypothesis</th><th>Status</th><th>Why</th></tr>
 <tr><td><b>H1.</b> A weight change of fixed size moves the output more in a looped layer than in an ordinary one, by a factor between 1 and 3 that reflects how open the gates are (Step 8).</td><td>Suggested</td><td>Looped-layer gradients are about two times what a depth trend predicts (Step 9). A gradient measures loss sensitivity. Output sensitivity needs an edited adapter uploaded, and uploads are disabled, so it cannot be measured.</td></tr>
 <tr><td><b>H2.</b> The looped layers set the largest stable learning rate.</td><td>Open, untestable here</td><td>The edge tracks total first-update size across module groups (Step 16). Tinker has no per-layer switch, and both groups put about 0.92 of their update in the loop.</td></tr>
-<tr><td><b>H3.</b> More hops put a larger share of adapter weight in the loop, beyond the reverse control.</td><td>Fails as stated</td><td>\(S\) does not change with hop count beyond seed noise. A narrower shift toward layers 10 to 13 survives on two seeds (Step 15).</td></tr>
+<tr><td><b>H3.</b> More hops put a larger share of adapter weight in the loop, beyond the reverse control.</td><td>Fails as stated</td><td>\(S\) does not change with hop count beyond seed noise. A narrower shift toward layers 10 to 13 survives on two seeds (Step 15) and holds at convergence (Step 17). Its cause is not isolated, because no two trained adapters of the same size exist to compare.</td></tr>
 </table></div>
 
 <h2>What comes next</h2>
 <p>Two practical limits shape the plan. Edited adapters cannot be uploaded, so the perturbation test from Step 8 is cancelled. And training clients must run one at a time. In one probe, a client left open made the next one stall for over 15 minutes with the message "concurrent training clients rate limit hit". With each client closed first, later clients started in 89 to 162 seconds. Sampling showed no such limit, with runs of 433 and 213 requests and no throttling.</p>
-<p>The runs planned in the last update are done. Single-condition runs and a second LoRA seed are in Step 15, and the module-group edge probes are in Step 16. Three items remain.</p>
+<p>The runs planned in the last update are done. The 250-step runs and the replay of the collapse are in Step 17. Three items remain.</p>
 <ol>
-  <li><b>Finish the \(k = 4\) runs.</b> Both \(k = 4\) adapters were still learning at step 100 (0.60 and 0.77 on \(k = 4\)). Rerunning them for 200 steps would show whether the shift toward the middle of the loop holds at convergence.</li>
+  <li><b>New rules for later runs.</b> The service does not repeat a run, so a difference will count only if it is larger than the spread between reruns with identical seeds, not only between seeds. Runs longer than 150 steps in SGD mode will clip the gradient, and exports after a loss above 2 are left out.</li>
   <li><b>Dimuon's step rule.</b> Still unknown beyond step one.</li>
   <li><b>Out of reach on this account.</b> Anything that needs per-layer control or uploads. That includes a direct test of H2, which needs looped and ordinary layers trained separately, and the output-sensitivity test of H1, which needs edited adapters uploaded.</li>
 </ol>
@@ -1139,6 +1316,7 @@ $$\|\Delta B_1\|_F \le 1.29 \;\Rightarrow\; \text{learned}, \qquad \|\Delta B_1\
 <p>We could not measure output change per unit of weight change, because edited adapters cannot be uploaded. Instead we read the raw gradient from one Adam step with a huge \(\epsilon\). The readout checks out to about 8%. In the looped layers the gradient is about two times what a depth trend predicts, with a sharp drop right after the loop. At the start of training a deeper task does not put a larger share of gradient into the loop.</p>
 <p>Training on two to four hops works with all three optimizers. AdamW and Dimuon end with adapters spread evenly over the layers, and they make the model take 2 to 4 hops on every prompt, so one-hop and reverse lookups break. Keeping \(\epsilon\) huge for every step turns AdamW into gradient descent with momentum. That SGD mode keeps the gradient's shape, with 0.95 of the adapter in the loop and a sharp drop after layer 17, and it keeps the one-hop skills. It also has a stability edge between effective rates \(5 \times 10^{-4}\) and \(8.7 \times 10^{-4}\), above which the model falls to a uniform guess. A low-rate AdamW run is still nearly flat, and switching off the output layer's adapter does not move the edge. Each of these is one run per setting, so they suggest rather than establish.</p>
 <p>Training one adapter per task answers the depth question. Adapters trained on \(k = 4\) and on \(k = 2\) put the same share of their weight in the loop, to within the spread between two seeds, so the third hypothesis fails as stated. On both seeds the \(k = 4\) adapter does put more of its looped weight in the middle third, layers 10 to 13. Each adapter learns a fixed hop count, and the SGD-mode result of Step 13 replicates on a second seed. The stability edge differs by module group, but measured by the size of the first update all groups fit one threshold, and a collapsing run is at first an evenly scaled copy of a learning run. Tinker cannot switch adapters by layer, so whether the loop sets the edge stays open.</p>
+<p>Running the single-task adapters for 250 steps makes the middle-of-loop shift larger. At convergence a \(k = 4\) adapter holds 0.128 to 0.168 more of its looped weight in layers 10 to 13 than the \(k = 2\) adapter, against a seed gap of 0.039. The \(k = 2\) adapter stops growing at a much smaller size, so hop count and amount of training cannot be told apart. One \(k = 4\) run collapsed at step 184 at the working rate, after it had learned the task. Replays from step 150 did not repeat the collapse at step 184, because the service gives a different update each time from the first step on. Runs at the full rate kept spiking, while clipped and half-rate runs spiked far less, one run each. The collapse grew the adapter by 2 to 3 times in layers 0 to 17 and left layers 18 to 23 nearly unchanged.</p>
 
 <h2>Decisions so far</h2>
 <ul>
@@ -1161,6 +1339,8 @@ $$\|\Delta B_1\|_F \le 1.29 \;\Rightarrow\; \text{learned}, \qquad \|\Delta B_1\
   <li><b>No collapse call on a plateau alone.</b> A run counts as collapsed only if every task is at chance and the loss stays near \(\ln\,26\) at the end of at least 30 steps.</li>
   <li><b>Third hypothesis recorded as failed in its main form.</b> In SGD mode the looped share does not depend on hop count on two seeds (Step 15). Further work on it targets the narrower claim that more hops move weight toward layers 10 to 13.</li>
   <li><b>Second hypothesis recorded as untestable on the free tier.</b> The edge tracks the total size of the first update and shows no layer-specific growth (Step 16). Without per-layer adapter selection no available experiment separates looped from ordinary layers. The hypothesis stays open, not refuted.</li>
+  <li><b>Middle-of-loop shift recorded as real but not explained.</b> Converged \(k = 4\) adapters hold 0.128 and 0.168 more of their looped weight in layers 10 to 13 than the \(k = 2\) adapter (Step 17). The \(k = 2\) adapter stops at \(\|B\|_F = 1.09\), so no two trained adapters of the same size exist. The claim is only that \(k = 4\) training ends with more weight mid-loop, with no cause attached.</li>
+  <li><b>Differences are judged against rerun noise, and long runs clip.</b> The service is not deterministic, so a difference counts only if it beats the spread between reruns with identical seeds. SGD mode at \(2.9 \times 10^{-4}\) can collapse after convergence, so runs past 150 steps set a gradient clip, and exports after a loss above 2 are excluded.</li>
   <li><b>Pretraining claim withdrawn.</b> An earlier session said Inkling was pretrained with Muon. The model card does not say so. We treat it as unknown.</li>
   <li><b>Records.</b> Every result has a script and a note in the repository. This page is rebuilt when findings change.</li>
 </ul>
@@ -1182,6 +1362,8 @@ $$\|\Delta B_1\|_F \le 1.29 \;\Rightarrow\; \text{learned}, \qquad \|\Delta B_1\
   <li><b>"Since the looped share ignores depth, depth leaves no trace in the adapter."</b> The \(k = 4\) adapters put 0.075 to 0.088 more of their looped weight in layers 10 to 13, on both seeds.</li>
   <li><b>"The experts tolerate a higher rate, so they are the more stable part."</b> Per unit rate their gradient is smaller. Measured by the size of the first update, both groups break at the same threshold.</li>
   <li><b>"Untestable means false."</b> The second hypothesis is open. The available switches cannot separate the loop from the rest of the model.</li>
+  <li><b>"A rerun with the same seed gives the same run."</b> It does not here. Replays from the same saved state matched the original loss at the first step and differed from the second step on. One collapsed at step 160, one never collapsed, and none collapsed at step 184 like the original.</li>
+  <li><b>"A rate that learned is safe."</b> The working rate \(2.9 \times 10^{-4}\) learned the task and then collapsed at step 184. Short probes set the edge for short runs only.</li>
   <li><b>"The model fails reverse lookup because it cannot find the answer."</b> Most of its errors are forward lookups. It does the familiar direction instead of the asked one.</li>
 </ul>
 
@@ -1190,11 +1372,13 @@ $$\|\Delta B_1\|_F \le 1.29 \;\Rightarrow\; \text{learned}, \qquad \|\Delta B_1\
 <ul>
   <li><b>Loss, not output.</b> Every loop result so far is a gradient or a weight norm. A gradient is a first-order loss sensitivity. Activation sizes differ between layers, and the readout cannot say how open the cross-pass gates are.</li>
   <li><b>Few seeds.</b> The single-condition \(k = 2\) and \(k = 4\) runs and the \(k = 2, 3, 4\) mix have two LoRA seeds each. Every other training result in Steps 11 to 16 comes from a single run. Repeated runs are not bit-identical (about 1% apart at step 2), and two seeds give only a rough measure of the noise.</li>
-  <li><b>Unfinished \(k = 4\) runs.</b> The \(k = 4\) adapters of Step 15 reached only 0.60 and 0.77 on \(k = 4\) by step 100, so the middle-third shift is measured before convergence.</li>
+  <li><b>Rerun noise.</b> The service gives a different update for identical inputs from the second step on, so two runs with the same seed are two samples, not one. At step 100, rerunning a \(k = 4\) setup moved \(M\) by up to 0.056, more than the seed gap of 0.039, though those reruns were at different points of learning. Two reruns are only a rough measure of this noise.</li>
+  <li><b>One run per replay arm.</b> Each arm of the Step 17 replay is one run of 50 steps. Clipping and the half rate had fewer spikes, but an unchanged replay also did not collapse, so no arm shows prevention. How often a converged run collapses is unknown.</li>
+  <li><b>No matched-size comparison.</b> The converged \(k = 4\) adapters are larger than the \(k = 2\) adapter (1.80 and 1.91 against 1.09), so the middle-third shift may follow size or training stage rather than hop count.</li>
   <li><b>Different training lengths.</b> AdamW ran 100 steps, Dimuon 50 and SGD mode 150, because each stopped when it passed the bar. Profiles are not compared after equal training. The single-condition runs of Step 15 fix this with 100 steps each, but the seed 1 mix (100 steps) is compared with a 150-step seed 0 run.</li>
   <li><b>Gradients after step 1.</b> The SGD-mode regime is checked only at step 1. Later gradients were not logged, so linearity after that rests on a bound.</li>
   <li><b>SGD mode moved far less.</b> Its \(\|B\|_F\) is 2.12, against 36.2 and 57.2. The low-rate AdamW control matches its movement only roughly (2.82), and it cannot separate placement from update direction.</li>
-  <li><b>A coarse edge.</b> Each edge is bracketed by grid rates 1.26 to 1.74 times apart (\(1.1/0.87\), \(1.5/1.1\) and \(8.7/5\)), and a 30- or 40-step probe cannot tell a long plateau from a collapse.</li>
+  <li><b>A coarse edge.</b> Each edge is bracketed by grid rates 1.26 to 1.74 times apart (\(1.1/0.87\), \(1.5/1.1\) and \(8.7/5\)), and a 30- or 40-step probe cannot tell a long plateau from a collapse. Step 17 shows the edge also moves with run length.</li>
   <li><b>Module groups, not layers.</b> Tinker switches adapters only by group, and every group puts most of its update in the loop. Switching groups also changes the random \(A\) draws, so group runs are not subsets of the all-modules run.</li>
   <li><b>Small evaluation sets.</b> Training runs are scored on 30 examples per task, so each accuracy has a standard error of up to 0.09.</li>
   <li><b>Small data at the start.</b> Step 9 uses three batches of 8 chats and Step 10 uses two seeds per task. In Step 9 the loss was about 9.2 nats per supervised token, so formatting tokens may dominate that gradient.</li>
@@ -1220,6 +1404,7 @@ $$\|\Delta B_1\|_F \le 1.29 \;\Rightarrow\; \text{learned}, \qquad \|\Delta B_1\
   <li>Our scripts <code>00_probe_free_tier.py</code> to <code>08_e0_grad_by_hops.py</code> and the task generator <code>task_pointer.py</code>, for every measured number in Steps 7 to 10. Notes 04 to 08 in the repository describe the gradient readout, the upload probe, base accuracy, the control search and the depth check.</li>
   <li>The training harness <code>train_lib.py</code> and scripts <code>09</code> to <code>12</code> for Steps 11 to 14. Notes 09, 10 and 11 describe the AdamW and Dimuon pilots, the SGD-mode pilot and the controls. Note 11 corrects note 10 on where the stability edge lies. The numbers come from <code>comparison.json</code>, <code>controls_tables.json</code> and each run's <code>adapter_stats.json</code> under <code>artifacts/e2_pilot/</code> and <code>artifacts/e2_controls/</code>.</li>
   <li>Scripts <code>13_e2_single_condition.py</code> and <code>14_edge_by_module.py</code> for Steps 15 and 16. Note 12 (with its 27 Nov update for the seed 1 runs) and note 13 describe them. The numbers come from <code>artifacts/e2_single/single_tables.json</code>, <code>artifacts/e2_edge/edge_tables.json</code> and each edge run's <code>train_log.jsonl</code>.</li>
+  <li>Scripts <code>15_single_condition_long.py</code> and <code>16_collapse_replay.py</code> for Step 17. Note 12 (its 28 Nov update) and note 14 describe them. The numbers come from <code>artifacts/e2_single/long_tables.json</code>, <code>artifacts/e2_collapse/replay_tables.json</code> and the per-step losses in <code>artifacts/e2_single/sgd_k4_s0_long/train_log.jsonl</code>.</li>
   <li>Hu et al. (2021), LoRA. Kingma and Ba (2015), Adam. Jordan (2024), Muon blog post. Cohen et al. (2021), edge of stability. Dehghani et al. (2019), Universal Transformers. Bai, Kolter and Koltun (2019), deep equilibrium models. Hayou, Ghosh and Yu (2024), LoRA+. These are cited from memory and were not re-read today.</li>
   <li>Simon et al., "There Will Be a Scientific Theory of Deep Learning" (arXiv 2604.21691). This framing paper was summarised in an earlier session and has not been re-read.</li>
 </ul>
@@ -1244,16 +1429,16 @@ $$\|\Delta B_1\|_F \le 1.29 \;\Rightarrow\; \text{learned}, \qquad \|\Delta B_1\
 <tr><td>\(B_{\ell,m},\ \|\cdot\|_F\)</td><td>Trained \(B\) matrix of weight type \(m\) in layer \(\ell\), and the Frobenius norm</td></tr>
 <tr><td>\(T,\ T^2(x)\)</td><td>The prompt's lookup table, and the letter two arrows on from \(x\)</td></tr>
 <tr><td>\(k\)</td><td>Hop count of the pointer-chasing task</td></tr>
-<tr><td>\(S\)</td><td>Looped share, the fraction of squared norm in layers 6 to 17. Step 10 takes it over the gradient, Steps 11 to 16 over the trained \(B\). An even spread gives 0.5</td></tr>
+<tr><td>\(S\)</td><td>Looped share, the fraction of squared norm in layers 6 to 17. Step 10 takes it over the gradient, Steps 11 to 17 over the trained \(B\). An even spread gives 0.5</td></tr>
 <tr><td>\(M\)</td><td>Middle share, the fraction of the looped squared norm in layers 10 to 13</td></tr>
 <tr><td>\(\Delta_{\text{task}},\ \Delta_{\text{seed}}\)</td><td>Step 15. The \(k = 4\) adapter minus the \(k = 2\) adapter on one seed, and seed 1 minus seed 0 on one task</td></tr>
 <tr><td>\(\|\Delta B_1\|_F\)</td><td>Frobenius norm of the first update to \(B\) over all 24 layers</td></tr>
-<tr><td>H1, H2, H3</td><td>The project's three hypotheses, listed in the section after Step 16</td></tr>
+<tr><td>H1, H2, H3</td><td>The project's three hypotheses, listed in the section after Step 17</td></tr>
 <tr><td>\(h_k\)</td><td>Output of pass \(k\) through the looped layers</td></tr>
 <tr><td>\(\eta\)</td><td>Learning rate</td></tr>
 <tr><td>\(\lambda\)</td><td>Curvature of the loss. Its largest value is the sharpness</td></tr>
 </table></div>
-<p class="try">Colours in the training charts. <span style="color:var(--c-adamw);font-weight:600">AdamW</span>, <span style="color:var(--c-dimuon);font-weight:600">Dimuon</span> and <span style="color:var(--c-sgd);font-weight:600">SGD mode</span> keep one colour each. The orange shaded band is always the looped block. In Step 16, green is a run that learned and amber a run that collapsed.</p>
+<p class="try">Colours in the training charts. <span style="color:var(--c-adamw);font-weight:600">AdamW</span>, <span style="color:var(--c-dimuon);font-weight:600">Dimuon</span> and <span style="color:var(--c-sgd);font-weight:600">SGD mode</span> keep one colour each. The orange shaded band is always the looped block. In Step 16, green is a run that learned and amber a run that collapsed. In Step 17, grey is the \(k = 2\) run.</p>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>

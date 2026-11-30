@@ -62,7 +62,7 @@ Details and sources are in the notes. Each line here has been checked by a scrip
 2. **Late instability in SGD mode.** Note 14 has one run per arm. Repeat the clip and half-rate arms to see whether they prevent collapse or only make it rarer. Use gradient clipping in any SGD-mode run past 150 steps (D-029).
 3. **Numerical probes.** Candidates are the run-to-run jitter of the service by hop count, the conditioning (singular values) of looped against unlooped adapters, and precision in the toy model.
 4. **Dimuon step rule.** Still unknown beyond step one.
-5. **Orientation page.** Add the 250-step runs and the collapse replay.
+5. **Orientation page.** Current through Step 17 (250-step runs and the collapse replay).
 
 ## Files
 
