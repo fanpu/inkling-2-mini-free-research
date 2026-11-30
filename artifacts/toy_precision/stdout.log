@@ -1,0 +1,29 @@
+worked instance {
+ "w": -0.99609375,
+ "x2": 0.6015625,
+ "g0": 0.6015625,
+ "g1_exact": -0.599212646484375,
+ "shared_exact": 0.002349853515625,
+ "cancel_ratio": 0.0019569471624266144,
+ "bf16": {
+  "g1": -0.59765625,
+  "g1_rel_err": 0.0025974025974025974,
+  "shared": 0.00390625,
+  "shared_rel_err": 0.6623376623376623
+ },
+ "fp32": {
+  "g1": -0.599212646484375,
+  "g1_rel_err": 0.0,
+  "shared": 0.002349853515625,
+  "shared_rel_err": 0.0
+ },
+ "codepath_bf16_shared_E12": 0.00390625,
+ "codepath_fp32_shared_E12": 0.002349853515625,
+ "codepath_fp64_shared_E12": 0.002349853515625
+}
+A done 0s
+B done 2s {'bf16': {'loglog_slope_shared_err_vs_inv_r': 0.9382236135739699, 'shared_err_times_r_over_unit_median': 1.0996662242905622, 'shared_err_times_r_over_unit_min': 0.9117510646671997, 'shared_err_times_r_over_unit_max': 1.5115723827779113}, 'fp32': {'loglog_slope_shared_err_vs_inv_r': 0.9294699904802255, 'shared_err_times_r_over_unit_median': 1.0627135152486407, 'shared_err_times_r_over_unit_min': 0.8292477531820731, 'shared_err_times_r_over_unit_max': 1.5214191980241454}}
+mpmath [{'case': 'generic_theta_1.0', 'T': 6, 'columns': 16, 'cancel_ratio': 0.7170314048068612, 'fp64_rel_err_vs_mpmath': 2.891815551947707e-16}, {'case': 'aligned_s0.001', 'T': 6, 'columns': 16, 'cancel_ratio': 0.008648306247081392, 'fp64_rel_err_vs_mpmath': 2.871907488242373e-14}]
+act sqrt fit {'model': 'rel_noise = c * sigma * sqrt(m)', 'c': 0.47288429810179, 'max_abs_rel_deviation': 0.04465932649533799, 'points': 72}
+C done 4s
+total 5s

@@ -1,0 +1,16 @@
+[
+ {
+  "case": "generic_theta_1.0",
+  "T": 6,
+  "columns": 16,
+  "cancel_ratio": 0.7170314048068612,
+  "fp64_rel_err_vs_mpmath": 2.891815551947707e-16
+ },
+ {
+  "case": "aligned_s0.001",
+  "T": 6,
+  "columns": 16,
+  "cancel_ratio": 0.008648306247081392,
+  "fp64_rel_err_vs_mpmath": 2.871907488242373e-14
+ }
+]

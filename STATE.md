@@ -62,11 +62,12 @@ Details and sources are in the notes. Each line here has been checked by a scrip
 - **H2.** The largest stable learning rate, and the AdamW weight-decay level at which adapters collapse, are set by the looped layers.
 - **H3.** As the hop count of the pointer-chasing task rises, a larger share of adapter weight lands in the looped layers, beyond what a harder-but-not-deeper control produces (D-011).
 
+- In the linear looped toy model, weight sharing does not by itself make the gradient less precise or noisier. The shared gradient is a sum of T per-pass terms, and its relative error is about the per-term error divided by the cancellation ratio r. Generic loops had r between 0.39 and 1 and bf16 error 0.92 to 1.38 times the unshared stack. Near cancellation had to be constructed (eigenvalue phase gaps near 2π/T), and there error grows as 1/r. Injected backward noise grows toward the input as 0.47σ√m in the toy, which matches the direction seen on the real model (note 17) without the loop being special. Untested in the toy: nonlinear, residual, gated or non-normal loops, and LoRA factors (note 20).
 ## Next actions
 
 1. **H2 cannot be tested with the tools available.** Module-group switches cannot separate looped from unlooped layers, since both groups put about 0.92 of their update in the loop (note 13, D-027).
 2. **Late instability in SGD mode.** The repeat set (note 18) saw no collapse in 12 runs, so the collapse rate and any benefit of clipping stay unmeasured. Telling them apart would need several regenerated states with a few runs each. Keep clipping in SGD-mode runs past 150 steps (D-029). Open: why the step-185 batch spikes in nearly every run.
-3. **Numerical probes.** Sampler jitter (note 16) and adapter conditioning (note 15) are done. The training noise is located in the backward pass (note 17). Open: its mechanism, and precision in the toy model.
+3. **Numerical probes.** Sampler jitter (note 16) and adapter conditioning (note 15) are done. The training noise is located in the backward pass (note 17). The toy precision study is done (note 20). Open: the mechanism of the noise on the real model, and whether per-pass gradient terms cancel there, which Tinker does not expose.
 4. **Dimuon step rule.** Still unknown beyond step one.
 5. **Orientation page.** Current through Step 18 (numerical noise).
 
@@ -86,6 +87,7 @@ Details and sources are in the notes. Each line here has been checked by a scrip
 - `scripts/15_single_condition_long.py` runs the single conditions to 250 steps (results in note 12). `notes/14_late_collapse_replay.md` and `scripts/16_collapse_replay.py` replay the late collapse from a saved state.
 - `notes/18_collapse_replay2.md` and `scripts/20_collapse_replay2.py` repeat the replay with four runs per arm from the regenerated state.
 - `notes/15_adapter_conditioning.md` with `scripts/17`, and `notes/16_forward_jitter.md` with `scripts/18`, are the numerical probes. `notes/17_train_determinism.md` with `scripts/19` locates the training nondeterminism.
+- `notes/20_toy_precision.md` with `scripts/22_toy_precision.py` is the toy-model precision and backward-noise study (local, no Tinker).
 - `notes/lit/01` to `04` are sub-agent literature and documentation reviews (see D-014).
 - `scripts/00_probe_free_tier.py`, `scripts/01_inspect_probe.py`, `scripts/02_looped_abx_toy.py`.
 - `docs/orientation.html` is the source of the human-facing orientation page, published privately at https://claude.ai/artifact/RNJnoBSSA7htrQbjwZVWhm. Republish to that URL after editing. It follows the owner's explainer rules: one 700px column, numbered steps with one idea each, KaTeX math (MathML output), live interactives with a reset, then summary, misconceptions, blind spots and sources.
