@@ -10,3 +10,4 @@ __pycache__/
 *.tar
 *.tar.gz
 *.zip
+artifacts/forward_jitter/sdk_log.txt
