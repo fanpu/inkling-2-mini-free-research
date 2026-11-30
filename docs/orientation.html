@@ -67,8 +67,8 @@ math { font-size: 1.05em; } math[display="block"] { margin: 0.3rem 0; overflow-x
 <p class="lede">Inkling 2 Mini runs its middle 12 layers three times per token, reusing the same weights each time. We want to know how that reuse changes training when we fine-tune the model. This page teaches the ideas from scratch, then reports what we have measured and decided so far.</p>
 
 <div class="panel status">
-  <div><b>Where we are.</b> The feasibility probes are done, and so are three training pilots, two controls, runs that train on one hop count at a time with a second random seed, probes of what sets the stability edge, 250-step runs, a replay of a late collapse and a search for where the service's numerical noise comes from. Each of our three hypotheses now has a first answer, summed up in the section after Step 18.</div>
-  <div><b>Main findings so far.</b> The gradient is about two times larger in the looped layers once a steady trend with depth is removed (Step 9), and at the start 0.95 of it sits in the loop whatever the task depth (Step 10). All three optimizers learn the task. AdamW and Dimuon spread the trained adapter evenly over the layers and make the model take 2 to 4 hops on every prompt (Step 11). SGD mode keeps the gradient's shape, with 0.95 of the adapter in the loop, and keeps one-hop lookups, but in short probes it collapses above an effective rate between \(5 \times 10^{-4}\) and \(8.7 \times 10^{-4}\) (Step 13). A low-rate AdamW control is still nearly flat (Step 14). Adapters trained on four hops and on two hops have the same looped share to within the noise between seeds, though the four-hop ones put more weight in the middle of the loop (Step 15). The stability edge tracks the total size of the first update, which cannot tell whether the loop sets it (Step 16). Run to convergence, the four-hop adapters hold 0.128 to 0.168 more of their looped weight mid-loop, though no matched-size comparison can say why. One of them collapsed at step 184 at our working rate, and the training service does not repeat a run exactly (Step 17). The forward pass and loss repeat bit for bit, but two gradient computations on the same batch differ by 7.9%, growing toward the input and no larger in the loop than its depth predicts (Step 18). Step 15 rests on two seeds and most other results on one run per setting, so these suggest rather than establish.</div>
+  <div><b>Where we are.</b> The feasibility probes are done, and so are three training pilots, two controls, runs that train on one hop count at a time with a second random seed, probes of what sets the stability edge, 250-step runs, a replay of a late collapse, a search for where the service's numerical noise comes from and a four-run repeat of that replay. Each of our three hypotheses now has a first answer, summed up in the section after Step 19.</div>
+  <div><b>Main findings so far.</b> The gradient is about two times larger in the looped layers once a steady trend with depth is removed (Step 9), and at the start 0.95 of it sits in the loop whatever the task depth (Step 10). All three optimizers learn the task. AdamW and Dimuon spread the trained adapter evenly over the layers and make the model take 2 to 4 hops on every prompt (Step 11). SGD mode keeps the gradient's shape, with 0.95 of the adapter in the loop, and keeps one-hop lookups, but in short probes it collapses above an effective rate between \(5 \times 10^{-4}\) and \(8.7 \times 10^{-4}\) (Step 13). A low-rate AdamW control is still nearly flat (Step 14). Adapters trained on four hops and on two hops have the same looped share to within the noise between seeds, though the four-hop ones put more weight in the middle of the loop (Step 15). The stability edge tracks the total size of the first update, which cannot tell whether the loop sets it (Step 16). Run to convergence, the four-hop adapters hold 0.128 to 0.168 more of their looped weight mid-loop, though no matched-size comparison can say why. One of them collapsed at step 184 at our working rate, and the training service does not repeat a run exactly (Step 17). The forward pass and loss repeat bit for bit, but two gradient computations on the same batch differ by 7.9%, growing toward the input and no larger in the loop than its depth predicts (Step 18). Repeated with four runs per arm from a regenerated state, the replay did not collapse in any of 12 runs, and the clipped, half-rate and unchanged arms spiked about equally (Step 19). Step 15 rests on two seeds and most other results on one run per setting, so these suggest rather than establish.</div>
   <div><b>Correction from the review.</b> The model's three passes are not simply chained. Each pass restarts from the same input and receives a gated message from the previous pass. Step 6 explains this and Step 8 gives the revised prediction.</div>
   <div><b>Blocked.</b> Uploading an edited adapter is disabled on this account, so the planned perturbation test is cancelled. Training clients also have to run one at a time. Every run uses the free model.</div>
 </div>
@@ -923,7 +923,7 @@ $$\Delta\theta \approx -\frac{\eta}{\epsilon}\,\hat m.$$
 
 <h2><span class="step">Step 15</span>Does a deeper task move weight into the loop?</h2>
 <p>Steps 11 to 14 trained every adapter on a mix of \(k = 2, 3, 4\). One adapter then serves all three depths, so it cannot show whether depth changes where weight lands. This step trains one adapter per task and compares them.</p>
-<p>The question is our third hypothesis, H3 for short. It says that as the hop count rises, a larger share of adapter weight lands in the looped layers, more than the reverse-lookup control produces. The reverse control is hard but needs only one lookup. The section after Step 18 lists all three hypotheses.</p>
+<p>The question is our third hypothesis, H3 for short. It says that as the hop count rises, a larger share of adapter weight lands in the looped layers, more than the reverse-lookup control produces. The reverse control is hard but needs only one lookup. The section after Step 19 lists all three hypotheses.</p>
 <p>Every run uses SGD mode from Step 12 at \(\eta_{\text{eff}} = 2.9 \times 10^{-4}\), rank 8, batches of 32 and no weight decay. Each trains for exactly 100 steps with early stopping off, so the adapters are compared after equal training. One adapter trains on \(k = 2\) only, one on \(k = 4\) only and one on reverse lookup only.</p>
 <p>The \(k = 2\) and \(k = 4\) adapters were each trained twice, with LoRA seeds 0 and 1. The <em>LoRA seed</em> is the random seed that draws the starting \(A\) matrices. The training data are the same for both seeds. The reverse adapter has seed 0 only.</p>
 
@@ -1279,7 +1279,7 @@ $$\|\Delta B_1\|_F \le 1.29 \;\Rightarrow\; \text{learned}, \qquad \|\Delta B_1\
 <p>The service that trains the model is not deterministic. In A, A2, B1500, B150 and C the loss at step 151 equals the original to every printed digit (0.15504110156234674). So the step-150 state loaded correctly, and the forward pass on the same batch repeats. The loss at step 152 already differs. It was 0.00604 in the original, 0.00738 in A and 0.01297 in A2, so the update of step 151 came out different each time. Fresh runs with identical settings do the same and differ from step 2 on. No replay can follow the original step for step.</p>
 <p>The collapse does not repeat at step 184. A blew up at step 160 and was back below 0.1 by step 190. A2 never went above 0.56. What does repeat is a phase of frequent spikes. The four runs at the full rate (the original, A, A2 and D) spiked above 0.1 on 19 to 37 of 50 steps, and three of them went above loss 2. The new data order D collapsed at step 185, so the original batches are not the cause.</p>
 <p>Clipping at either threshold and the half rate had far fewer spikes, 5 or 6 of 50 steps, and none went above 0.49. This fits a step-size instability. The loss surface near the step-150 state would be too sharp for \(2.9 \times 10^{-4}\) but not for half of it.</p>
-<p class="note">What this does not show. It does not show that clipping or the half rate prevents collapse. Each arm is one run of 50 steps, and the unchanged replay A2 did not collapse either. It also does not show why the instability starts after convergence, since sharpness was not measured. Tinker reports no gradient norms after step 1, so we cannot tell which clip threshold was ever reached.</p>
+<p class="note">What this does not show. It does not show that clipping or the half rate prevents collapse. Each arm is one run of 50 steps, and the unchanged replay A2 did not collapse either. It also does not show why the instability starts after convergence, since sharpness was not measured. Tinker reports no gradient norms after step 1, so we cannot tell which clip threshold was ever reached. Step 19 repeats the replay with four runs per arm and does not confirm the gap.</p>
 <p>This changes how to read the stability edge of Steps 13 and 16. Those probes ran 30 to 40 steps and put the edge between \(5 \times 10^{-4}\) and \(8.7 \times 10^{-4}\). Over 150 or more steps a run at \(2.9 \times 10^{-4}\) collapsed, so the edge depends on how long the run lasts.</p>
 
 <h3>Where the collapse moved the adapter</h3>
@@ -1404,6 +1404,108 @@ $$\|\Delta B_1\|_F \le 1.29 \;\Rightarrow\; \text{learned}, \qquad \|\Delta B_1\
 <p>From now on, a gradient difference under about 10% from a single readout is not interpreted, and any per-layer gradient comparison needs repeats. The main gradient result is not affected. In Step 9 the looped layers had about two times the gradient a depth trend predicts, a factor far above noise of 8%.</p>
 <p class="take">Takeaway. The model's forward pass and loss repeat bit for bit, and the gradient does not. Two identical gradient computations differ by 7.9%, the difference grows toward the input, and the loop is no noisier than its depth predicts. One update is enough to change the next loss by up to 74%, so identical replays part ways after their first step.</p>
 
+<h2><span class="step">Step 19</span>Repeating the replay, the collapse does not come back</h2>
+<p>In Step 17 a converged run collapsed at step 184, and replays from its step-150 state hinted at a fix. The clipped and half-rate replays spiked on 5 or 6 of 50 steps, against 19 to 26 for runs at the full rate. But each replay arm was a single run, and the service gives a different update every time. Here we repeat the replay with four runs per arm.</p>
+<p>The step-150 state of Step 17 had expired, so every run loads the regenerated step-150 state of Step 18, the weights together with Adam's running averages. That is a different state from the one Step 17 replayed, so the comparison is between arms within this state. There are three arms of four runs each. One keeps the original settings, one clips the gradient at 1500, and one halves the rate to \(\eta_{\text{eff}} = 1.45 \times 10^{-4}\). Each run trains steps 151 to 250 on \(k = 4\) with the same batches in the same order, and is scored on 30 \(k = 4\) examples at step 250. The 12 runs went one at a time, cycling through the arms, so a slow drift in the service over the roughly four hours would spread across all three arms. A spike is a step with loss above 0.1, as in Step 17.</p>
+<p>No run collapsed. All 12 runs had the same loss at step 151, so the state loaded the same way each time. None went above loss 2. The largest loss in any of the 1200 steps was 0.433, and every run scored 1.00 on \(k = 4\) at step 250.</p>
+<div class="panel">
+  <p class="try">Read the chart. Each row is one run, and each dot is a step where that run's loss went above 0.1. The rows are grouped by arm, and the column on the right counts the dots. Compare the counts between arms, then look down the shaded column at step 185.</p>
+<svg viewBox="0 0 660 347" role="img" aria-label="Steps with loss above 0.1 for each of 12 runs from steps 151 to 250, four per arm. Spike counts per run are 5, 6, 2 and 3 at the original settings, 1, 1, 8 and 1 with clipping at 1500, and 3, 3, 3 and 8 at half the rate. Step 185 has a spike in 11 of the 12 runs">
+<rect x="251.4" y="30" width="12" height="261" style="fill:var(--muted)" opacity="0.16"/>
+<text x="257.4" y="22" text-anchor="middle" style="fill:var(--fg);font-weight:600">step 185, 11 of 12 runs</text>
+<rect x="86" y="30" width="490" height="261" fill="none" stroke="var(--line)"/>
+<line x1="138.7" x2="138.7" y1="30" y2="291" stroke="var(--line)" stroke-dasharray="2 4"/><text x="138.7" y="309" text-anchor="middle">160</text>
+<line x1="233.7" x2="233.7" y1="30" y2="291" stroke="var(--line)" stroke-dasharray="2 4"/><text x="233.7" y="309" text-anchor="middle">180</text>
+<line x1="328.6" x2="328.6" y1="30" y2="291" stroke="var(--line)" stroke-dasharray="2 4"/><text x="328.6" y="309" text-anchor="middle">200</text>
+<line x1="423.6" x2="423.6" y1="30" y2="291" stroke="var(--line)" stroke-dasharray="2 4"/><text x="423.6" y="309" text-anchor="middle">220</text>
+<line x1="518.5" x2="518.5" y1="30" y2="291" stroke="var(--line)" stroke-dasharray="2 4"/><text x="518.5" y="309" text-anchor="middle">240</text>
+<text x="331" y="333" text-anchor="middle">training step</text>
+<text x="618" y="22" text-anchor="middle">spikes</text>
+<line x1="86" x2="576" y1="44" y2="44" stroke="var(--line)" stroke-width="0.6"/>
+<text x="78" y="48" text-anchor="end" style="fill:var(--fg);font-weight:600">original</text>
+<circle cx="224.2" cy="44" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<circle cx="252.7" cy="44" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<circle cx="257.4" cy="44" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<circle cx="266.9" cy="44" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<circle cx="281.2" cy="44" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<text x="618" y="48" text-anchor="middle" style="fill:var(--fg)">5</text>
+<line x1="86" x2="576" y1="63" y2="63" stroke="var(--line)" stroke-width="0.6"/>
+<circle cx="195.7" cy="63" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<circle cx="224.2" cy="63" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<circle cx="228.9" cy="63" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<circle cx="257.4" cy="63" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<circle cx="281.2" cy="63" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<circle cx="304.9" cy="63" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<text x="618" y="67" text-anchor="middle" style="fill:var(--fg)">6</text>
+<line x1="86" x2="576" y1="82" y2="82" stroke="var(--line)" stroke-width="0.6"/>
+<circle cx="209.9" cy="82" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<circle cx="257.4" cy="82" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<text x="618" y="86" text-anchor="middle" style="fill:var(--fg)">2</text>
+<line x1="86" x2="576" y1="101" y2="101" stroke="var(--line)" stroke-width="0.6"/>
+<circle cx="115.0" cy="101" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<circle cx="209.9" cy="101" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<circle cx="304.9" cy="101" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<text x="618" y="105" text-anchor="middle" style="fill:var(--fg)">3</text>
+<line x1="86" x2="576" y1="132" y2="132" stroke="var(--line)" stroke-width="0.6"/>
+<text x="78" y="136" text-anchor="end" style="fill:var(--fg);font-weight:600">clip 1500</text>
+<circle cx="257.4" cy="132" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<text x="618" y="136" text-anchor="middle" style="fill:var(--fg)">1</text>
+<line x1="86" x2="576" y1="151" y2="151" stroke="var(--line)" stroke-width="0.6"/>
+<circle cx="257.4" cy="151" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<text x="618" y="155" text-anchor="middle" style="fill:var(--fg)">1</text>
+<line x1="86" x2="576" y1="170" y2="170" stroke="var(--line)" stroke-width="0.6"/>
+<circle cx="257.4" cy="170" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<circle cx="281.2" cy="170" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<circle cx="295.4" cy="170" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<circle cx="304.9" cy="170" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<circle cx="323.9" cy="170" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<circle cx="328.6" cy="170" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<circle cx="361.9" cy="170" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<circle cx="428.3" cy="170" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<text x="618" y="174" text-anchor="middle" style="fill:var(--fg)">8</text>
+<line x1="86" x2="576" y1="189" y2="189" stroke="var(--line)" stroke-width="0.6"/>
+<circle cx="257.4" cy="189" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<text x="618" y="193" text-anchor="middle" style="fill:var(--fg)">1</text>
+<line x1="86" x2="576" y1="220" y2="220" stroke="var(--line)" stroke-width="0.6"/>
+<text x="78" y="224" text-anchor="end" style="fill:var(--fg);font-weight:600">half rate</text>
+<circle cx="115.0" cy="220" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<circle cx="195.7" cy="220" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<circle cx="257.4" cy="220" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<text x="618" y="224" text-anchor="middle" style="fill:var(--fg)">3</text>
+<line x1="86" x2="576" y1="239" y2="239" stroke="var(--line)" stroke-width="0.6"/>
+<circle cx="257.4" cy="239" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<circle cx="304.9" cy="239" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<circle cx="395.1" cy="239" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<text x="618" y="243" text-anchor="middle" style="fill:var(--fg)">3</text>
+<line x1="86" x2="576" y1="258" y2="258" stroke="var(--line)" stroke-width="0.6"/>
+<circle cx="257.4" cy="258" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<circle cx="304.9" cy="258" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<circle cx="323.9" cy="258" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<text x="618" y="262" text-anchor="middle" style="fill:var(--fg)">3</text>
+<line x1="86" x2="576" y1="277" y2="277" stroke="var(--line)" stroke-width="0.6"/>
+<circle cx="257.4" cy="277" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<circle cx="281.2" cy="277" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<circle cx="304.9" cy="277" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<circle cx="342.9" cy="277" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<circle cx="371.4" cy="277" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<circle cx="395.1" cy="277" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<circle cx="461.6" cy="277" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<circle cx="509.0" cy="277" r="3.6" style="fill:var(--c-sgd)" stroke="var(--panel)" stroke-width="1"/>
+<text x="618" y="281" text-anchor="middle" style="fill:var(--fg)">8</text>
+</svg>
+  <p class="try">From <code>artifacts/e2_collapse2/tables.json</code>. Every run starts from the same regenerated step-150 state and sees the same batches.</p>
+</div>
+<div class="scroll"><table>
+<tr><th>Arm</th><th>Runs above loss 2</th><th>Spikes per run, of 100, mean (range)</th><th>Largest loss, range</th><th>\(k = 4\) accuracy at 250</th></tr>
+<tr><td>Original settings</td><td>0 of 4</td><td>4.0 (2 to 6)</td><td>0.203 to 0.433</td><td>1.00 in all 4</td></tr>
+<tr><td>Clip at 1500</td><td>0 of 4</td><td>2.75 (1 to 8)</td><td>0.175 to 0.422</td><td>1.00 in all 4</td></tr>
+<tr><td>Half rate</td><td>0 of 4</td><td>4.25 (3 to 8)</td><td>0.255 to 0.290</td><td>1.00 in all 4</td></tr>
+</table></div>
+<p>The arms overlap. Three of the four clipped runs had a single spike, but the fourth had 8, more than any run at the original settings. With four runs per arm these numbers describe the sample. They do not show that one setting spikes less than another. The gap Step 17 saw does not return because the full-rate runs here barely spike. Over steps 151 to 200 they had 2 to 6 spikes, where the original run and its two exact replays in Step 17 had 26, 21 and 19.</p>
+<p>One batch spikes in nearly every run. The batch of step 185 gave a loss above 0.1 in 11 of the 12 runs. The next most common step was 195, with 6 runs. In Step 17 the step-185 loss was also above 0.1 in 5 of the 6 runs that used the original batches. So part of the spiking is tied to particular batches and not only to the step size.</p>
+<p class="note">What this does not show. It does not show that a collapse from this state is rare. Zero collapses in four runs still allows a per-run collapse probability up to 0.53 at 95% confidence, the exact one-sided binomial bound \(1 - 0.05^{1/4}\). Pooling all 12 runs would assume the arms behave alike, which is the question being asked. It also cannot tell why this state is calmer. The regenerated run already spiked less before step 150, with 11 spikes in steps 101 to 150 against 20 in the original run, and its adapter was smaller at step 150, \(\|B\|_F = 1.784\) against 1.914. Telling that apart from an unlucky original state would take more regenerated states. Nothing here covers steps after 250.</p>
+<p class="take">Takeaway. Repeated properly, the late collapse did not come back. In twelve runs from a regenerated step-150 state the largest loss anywhere was 0.433, and the arms spiked about equally, so the earlier hint that clipping or a half-size step prevents the collapse is not confirmed. Clipping stays on for long runs as a precaution, not as a measured fix.</p>
+
 <h2>Where the three hypotheses stand</h2>
 <p>The project set out three hypotheses. Each now has a first answer.</p>
 <div class="scroll"><table>
@@ -1415,10 +1517,9 @@ $$\|\Delta B_1\|_F \le 1.29 \;\Rightarrow\; \text{learned}, \qquad \|\Delta B_1\
 
 <h2>What comes next</h2>
 <p>Two practical limits shape the plan. Edited adapters cannot be uploaded, so the perturbation test from Step 8 is cancelled. And training clients must run one at a time. In one probe, a client left open made the next one stall for over 15 minutes with the message "concurrent training clients rate limit hit". With each client closed first, later clients started in 89 to 162 seconds. Sampling showed no such limit, with runs of 433 and 213 requests and no throttling.</p>
-<p>The runs planned in the last update are done. The 250-step runs and the replay of the collapse are in Step 17, and the noise checks are in Step 18. Four items remain.</p>
+<p>The runs planned in the last update are done. The 250-step runs and the replay of the collapse are in Step 17, the noise checks are in Step 18 and the repeated replay is in Step 19. Three items remain.</p>
 <ol>
   <li><b>New rules for later runs.</b> The service does not repeat a run, so a difference will count only if it is larger than the spread between reruns with identical seeds, not only between seeds. Runs longer than 150 steps in SGD mode will clip the gradient, and exports after a loss above 2 are left out. A gradient difference under about 10% from a single readout is not interpreted.</li>
-  <li><b>Repeating the replay.</b> The saved step-150 state of Step 17 expired after 24 hours. The replay arms are being repeated from the regenerated state of Step 18, which is saved for 30 days.</li>
   <li><b>Dimuon's step rule.</b> Still unknown beyond step one.</li>
   <li><b>Out of reach on this account.</b> Anything that needs per-layer control or uploads. That includes a direct test of H2, which needs looped and ordinary layers trained separately, and the output-sensitivity test of H1, which needs edited adapters uploaded.</li>
 </ol>
@@ -1428,8 +1529,9 @@ $$\|\Delta B_1\|_F \le 1.29 \;\Rightarrow\; \text{learned}, \qquad \|\Delta B_1\
 <p>We could not measure output change per unit of weight change, because edited adapters cannot be uploaded. Instead we read the raw gradient from one Adam step with a huge \(\epsilon\). The readout checks out to about 8%. In the looped layers the gradient is about two times what a depth trend predicts, with a sharp drop right after the loop. At the start of training a deeper task does not put a larger share of gradient into the loop.</p>
 <p>Training on two to four hops works with all three optimizers. AdamW and Dimuon end with adapters spread evenly over the layers, and they make the model take 2 to 4 hops on every prompt, so one-hop and reverse lookups break. Keeping \(\epsilon\) huge for every step turns AdamW into gradient descent with momentum. That SGD mode keeps the gradient's shape, with 0.95 of the adapter in the loop and a sharp drop after layer 17, and it keeps the one-hop skills. It also has a stability edge between effective rates \(5 \times 10^{-4}\) and \(8.7 \times 10^{-4}\), above which the model falls to a uniform guess. A low-rate AdamW run is still nearly flat, and switching off the output layer's adapter does not move the edge. Each of these is one run per setting, so they suggest rather than establish.</p>
 <p>Training one adapter per task answers the depth question. Adapters trained on \(k = 4\) and on \(k = 2\) put the same share of their weight in the loop, to within the spread between two seeds, so the third hypothesis fails as stated. On both seeds the \(k = 4\) adapter does put more of its looped weight in the middle third, layers 10 to 13. Each adapter learns a fixed hop count, and the SGD-mode result of Step 13 replicates on a second seed. The stability edge differs by module group, but measured by the size of the first update all groups fit one threshold, and a collapsing run is at first an evenly scaled copy of a learning run. Tinker cannot switch adapters by layer, so whether the loop sets the edge stays open.</p>
-<p>Running the single-task adapters for 250 steps makes the middle-of-loop shift larger. At convergence a \(k = 4\) adapter holds 0.128 to 0.168 more of its looped weight in layers 10 to 13 than the \(k = 2\) adapter, against a seed gap of 0.039. The \(k = 2\) adapter stops growing at a much smaller size, so hop count and amount of training cannot be told apart. One \(k = 4\) run collapsed at step 184 at the working rate, after it had learned the task. Replays from step 150 did not repeat the collapse at step 184, because the service gives a different update each time from the first step on. Runs at the full rate kept spiking, while clipped and half-rate runs spiked far less, one run each. The collapse grew the adapter by 2 to 3 times in layers 0 to 17 and left layers 18 to 23 nearly unchanged.</p>
+<p>Running the single-task adapters for 250 steps makes the middle-of-loop shift larger. At convergence a \(k = 4\) adapter holds 0.128 to 0.168 more of its looped weight in layers 10 to 13 than the \(k = 2\) adapter, against a seed gap of 0.039. The \(k = 2\) adapter stops growing at a much smaller size, so hop count and amount of training cannot be told apart. One \(k = 4\) run collapsed at step 184 at the working rate, after it had learned the task. Replays from step 150 did not repeat the collapse at step 184, because the service gives a different update each time from the first step on. Runs at the full rate kept spiking, while clipped and half-rate runs spiked far less, one run each. Step 19 does not confirm that gap. The collapse grew the adapter by 2 to 3 times in layers 0 to 17 and left layers 18 to 23 nearly unchanged.</p>
 <p>The noise behind diverging replays is in the training update, not the forward pass. The forward pass and the loss repeat bit for bit, on the sampler and on the training service. Two gradient computations on the same batch differ by 7.9%, zero in the last layers and growing toward the input, with the loop no noisier than its depth predicts. One update from a saved state changes the next loss by up to 74%. The readout's 6 to 8% self-disagreement in Step 9 is the same size, so it may be service noise. The looped attention adapters are no closer to rank one than the first layers, and only the lasting collapse moved them toward rank one.</p>
+<p>Repeating the replay properly did not bring the collapse back. Twelve runs from a regenerated step-150 state, four each at the original settings, with clipping at 1500 and at half the rate, trained steps 151 to 250. None went above loss 2, and all ended at 1.00 on \(k = 4\). The arms spiked about equally, so the hint that clipping or a smaller step prevents collapse is not confirmed. The step-185 batch spiked in 11 of the 12 runs, so part of the spiking follows particular batches. The regenerated state was calmer than the original from the start, and zero collapses in four runs still allows a per-run chance of up to 0.53.</p>
 
 <h2>Decisions so far</h2>
 <ul>
@@ -1454,6 +1556,7 @@ $$\|\Delta B_1\|_F \le 1.29 \;\Rightarrow\; \text{learned}, \qquad \|\Delta B_1\
   <li><b>Second hypothesis recorded as untestable on the free tier.</b> The edge tracks the total size of the first update and shows no layer-specific growth (Step 16). Without per-layer adapter selection no available experiment separates looped from ordinary layers. The hypothesis stays open, not refuted.</li>
   <li><b>Middle-of-loop shift recorded as real but not explained.</b> Converged \(k = 4\) adapters hold 0.128 and 0.168 more of their looped weight in layers 10 to 13 than the \(k = 2\) adapter (Step 17). The \(k = 2\) adapter stops at \(\|B\|_F = 1.09\), so no two trained adapters of the same size exist. The claim is only that \(k = 4\) training ends with more weight mid-loop, with no cause attached.</li>
   <li><b>Differences are judged against rerun noise, and long runs clip.</b> The service is not deterministic, so a difference counts only if it beats the spread between reruns with identical seeds. SGD mode at \(2.9 \times 10^{-4}\) can collapse after convergence, so runs past 150 steps set a gradient clip, and exports after a loss above 2 are excluded.</li>
+  <li><b>Clipping kept as a precaution, not a fix.</b> Twelve replays from a regenerated step-150 state did not collapse in any arm, and the arms spiked about equally (Step 19). So Step 17's one-run gap is not evidence that clipping or a smaller step prevents collapse, and the collapse is treated as depending on the state. Long SGD-mode runs still clip.</li>
   <li><b>Gradients are treated as noisy at about 8%.</b> Identical gradient computations differ by 7.9% while their losses match bit for bit (Step 18). So any per-layer gradient comparison needs repeats, and a difference under about 10% from a single readout is not interpreted. States that later runs depend on are saved for a long time, not 24 hours.</li>
   <li><b>Pretraining claim withdrawn.</b> An earlier session said Inkling was pretrained with Muon. The model card does not say so. We treat it as unknown.</li>
   <li><b>Records.</b> Every result has a script and a note in the repository. This page is rebuilt when findings change.</li>
@@ -1477,6 +1580,7 @@ $$\|\Delta B_1\|_F \le 1.29 \;\Rightarrow\; \text{learned}, \qquad \|\Delta B_1\
   <li><b>"The experts tolerate a higher rate, so they are the more stable part."</b> Per unit rate their gradient is smaller. Measured by the size of the first update, both groups break at the same threshold.</li>
   <li><b>"Untestable means false."</b> The second hypothesis is open. The available switches cannot separate the loop from the rest of the model.</li>
   <li><b>"A rerun with the same seed gives the same run."</b> It does not here. Replays from the same saved state matched the original loss at the first step and differed from the second step on. One collapsed at step 160, one never collapsed, and none collapsed at step 184 like the original.</li>
+  <li><b>"Clipping prevented the late collapse."</b> In Step 17 the clipped replay spiked less, but it was one run. Repeated four times per arm from a regenerated state, no arm collapsed and clipped runs spiked about as often as unclipped ones (Step 19).</li>
   <li><b>"A rate that learned is safe."</b> The working rate \(2.9 \times 10^{-4}\) learned the task and then collapsed at step 184. Short probes set the edge for short runs only.</li>
   <li><b>"If the loss repeats exactly, training repeats exactly."</b> Here the loss of a saved state repeats bit for bit, but the gradient computed from that same loss differs by 7.9% between identical calls. After one update the next loss differed by up to 74%.</li>
   <li><b>"The model fails reverse lookup because it cannot find the answer."</b> Most of its errors are forward lookups. It does the familiar direction instead of the asked one.</li>
@@ -1488,7 +1592,7 @@ $$\|\Delta B_1\|_F \le 1.29 \;\Rightarrow\; \text{learned}, \qquad \|\Delta B_1\
   <li><b>Loss, not output.</b> Every loop result so far is a gradient or a weight norm. A gradient is a first-order loss sensitivity. Activation sizes differ between layers, and the readout cannot say how open the cross-pass gates are.</li>
   <li><b>Few seeds.</b> The single-condition \(k = 2\) and \(k = 4\) runs and the \(k = 2, 3, 4\) mix have two LoRA seeds each. Every other training result in Steps 11 to 16 comes from a single run. Repeated runs are not bit-identical (about 1% apart at step 2), and two seeds give only a rough measure of the noise.</li>
   <li><b>Rerun noise.</b> The service gives a different update for identical inputs from the second step on, so two runs with the same seed are two samples, not one. At step 100, rerunning a \(k = 4\) setup moved \(M\) by up to 0.056, more than the seed gap of 0.039, though those reruns were at different points of learning. Two reruns are only a rough measure of this noise.</li>
-  <li><b>One run per replay arm.</b> Each arm of the Step 17 replay is one run of 50 steps. Clipping and the half rate had fewer spikes, but an unchanged replay also did not collapse, so no arm shows prevention. How often a converged run collapses is unknown.</li>
+  <li><b>How often a converged run collapses.</b> Each arm of the Step 17 replay is one run of 50 steps. Step 19 has four runs per arm, but from a regenerated state that was calmer to begin with, and zero collapses in four runs still allows a per-run chance up to 0.53 at 95% confidence. The original state could not be replayed again because it expired.</li>
   <li><b>No matched-size comparison.</b> The converged \(k = 4\) adapters are larger than the \(k = 2\) adapter (1.80 and 1.91 against 1.09), so the middle-third shift may follow size or training stage rather than hop count.</li>
   <li><b>Different training lengths.</b> AdamW ran 100 steps, Dimuon 50 and SGD mode 150, because each stopped when it passed the bar. Profiles are not compared after equal training. The single-condition runs of Step 15 fix this with 100 steps each, but the seed 1 mix (100 steps) is compared with a 150-step seed 0 run.</li>
   <li><b>Gradients after step 1.</b> The SGD-mode regime is checked only at step 1. Later gradients were not logged, so linearity after that rests on a bound.</li>
@@ -1523,6 +1627,7 @@ $$\|\Delta B_1\|_F \le 1.29 \;\Rightarrow\; \text{learned}, \qquad \|\Delta B_1\
   <li>Scripts <code>13_e2_single_condition.py</code> and <code>14_edge_by_module.py</code> for Steps 15 and 16. Note 12 (with its 27 Nov update for the seed 1 runs) and note 13 describe them. The numbers come from <code>artifacts/e2_single/single_tables.json</code>, <code>artifacts/e2_edge/edge_tables.json</code> and each edge run's <code>train_log.jsonl</code>.</li>
   <li>Scripts <code>15_single_condition_long.py</code> and <code>16_collapse_replay.py</code> for Step 17. Note 12 (its 28 Nov update) and note 14 describe them. The numbers come from <code>artifacts/e2_single/long_tables.json</code>, <code>artifacts/e2_collapse/replay_tables.json</code> and the per-step losses in <code>artifacts/e2_single/sgd_k4_s0_long/train_log.jsonl</code>.</li>
   <li>Scripts <code>17_adapter_conditioning.py</code>, <code>18_forward_jitter.py</code> and <code>19_train_determinism.py</code> for Step 18. Notes 15, 16 and 17 describe them. The numbers come from <code>artifacts/conditioning/tables.json</code>, <code>artifacts/forward_jitter/tables.json</code> and <code>artifacts/train_determinism/tables.json</code>. Decision D-030 in <code>DECISIONS.md</code> sets the 10% rule.</li>
+  <li>Script <code>20_collapse_replay2.py</code> for Step 19. Note 18 describes it. The numbers come from <code>artifacts/e2_collapse2/tables.json</code>. Decision D-031 in <code>DECISIONS.md</code> records what it changes.</li>
   <li>Hu et al. (2021), LoRA. Kingma and Ba (2015), Adam. Jordan (2024), Muon blog post. Cohen et al. (2021), edge of stability. Dehghani et al. (2019), Universal Transformers. Bai, Kolter and Koltun (2019), deep equilibrium models. Hayou, Ghosh and Yu (2024), LoRA+. These are cited from memory and were not re-read today.</li>
   <li>Simon et al., "There Will Be a Scientific Theory of Deep Learning" (arXiv 2604.21691). This framing paper was summarised in an earlier session and has not been re-read.</li>
 </ul>
@@ -1551,7 +1656,7 @@ $$\|\Delta B_1\|_F \le 1.29 \;\Rightarrow\; \text{learned}, \qquad \|\Delta B_1\
 <tr><td>\(M\)</td><td>Middle share, the fraction of the looped squared norm in layers 10 to 13</td></tr>
 <tr><td>\(\Delta_{\text{task}},\ \Delta_{\text{seed}}\)</td><td>Step 15. The \(k = 4\) adapter minus the \(k = 2\) adapter on one seed, and seed 1 minus seed 0 on one task</td></tr>
 <tr><td>\(\|\Delta B_1\|_F\)</td><td>Frobenius norm of the first update to \(B\) over all 24 layers</td></tr>
-<tr><td>H1, H2, H3</td><td>The project's three hypotheses, listed in the section after Step 18</td></tr>
+<tr><td>H1, H2, H3</td><td>The project's three hypotheses, listed in the section after Step 19</td></tr>
 <tr><td>\(h_k\)</td><td>Output of pass \(k\) through the looped layers</td></tr>
 <tr><td>\(\eta\)</td><td>Learning rate</td></tr>
 <tr><td>\(\lambda\)</td><td>Curvature of the loss. Its largest value is the sharpness</td></tr>
@@ -1560,7 +1665,7 @@ $$\|\Delta B_1\|_F \le 1.29 \;\Rightarrow\; \text{learned}, \qquad \|\Delta B_1\
 <tr><td>Effective rank</td><td>\(\exp(-\sum_i p_i \log p_i)\). 1 for a rank-one matrix, 8 when all eight directions are equal</td></tr>
 <tr><td>Machine epsilon</td><td>Gap between 1 and the next number a format can store. \(2^{-7}\) for bfloat16, \(2^{-23}\) for float32</td></tr>
 </table></div>
-<p class="try">Colours in the training charts. <span style="color:var(--c-adamw);font-weight:600">AdamW</span>, <span style="color:var(--c-dimuon);font-weight:600">Dimuon</span> and <span style="color:var(--c-sgd);font-weight:600">SGD mode</span> keep one colour each. The orange shaded band is always the looped block. In Step 16, green is a run that learned and amber a run that collapsed. In Step 17, grey is the \(k = 2\) run.</p>
+<p class="try">Colours in the training charts. <span style="color:var(--c-adamw);font-weight:600">AdamW</span>, <span style="color:var(--c-dimuon);font-weight:600">Dimuon</span> and <span style="color:var(--c-sgd);font-weight:600">SGD mode</span> keep one colour each. The orange shaded band is always the looped block. In Step 16, green is a run that learned and amber a run that collapsed. In Step 17, grey is the \(k = 2\) run. In Step 19, the grey band marks step 185.</p>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
