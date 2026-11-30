@@ -1,0 +1,39 @@
+[train] d2 attempt 0 resume=False 21:09:26
+  [queue] Model creation: QueueState.ACTIVE reason=None
+[mixk_s0_d2_clip] client ready 6s
+  [queue] Training: QueueState.ACTIVE reason=None
+[mixk_s0_d2_clip] step 1 loss 4.850 k2:2.65 k3:6.64 k4:5.30 23.8s
+[mixk_s0_d2_clip] step-1 export 44s
+[mixk_s0_d2_clip] step 2 loss 2.941 k2:2.40 k3:3.07 k4:3.30 8.9s
+[mixk_s0_d2_clip] step 3 loss 2.803 k2:2.18 k3:3.07 k4:3.18 10.6s
+[mixk_s0_d2_clip] step 5 loss 2.609 k2:1.63 k3:2.91 k4:3.20 11.8s
+[mixk_s0_d2_clip] step 10 loss 2.040 k2:0.95 k3:2.27 k4:3.00 11.6s
+[mixk_s0_d2_clip] step 15 loss 1.711 k2:0.13 k3:1.33 k4:3.64 12.6s
+[mixk_s0_d2_clip] step 20 loss 1.637 k2:0.91 k3:1.01 k4:2.92 9.7s
+[mixk_s0_d2_clip] step 25 loss 1.122 k2:0.83 k3:1.18 k4:1.38 15.4s
+[mixk_s0_d2_clip] step 30 loss 0.895 k2:0.35 k3:0.97 k4:1.37 15.2s
+[mixk_s0_d2_clip] step 35 loss 0.616 k2:0.17 k3:0.69 k4:0.95 9.6s
+[mixk_s0_d2_clip] step 40 loss 0.612 k2:0.35 k3:0.58 k4:0.93 8.7s
+[mixk_s0_d2_clip] step 45 loss 0.522 k2:0.00 k3:0.36 k4:1.19 12.9s
+[mixk_s0_d2_clip] step 50 loss 0.158 k2:0.00 k3:0.09 k4:0.37 11.5s
+[mixk_s0_d2_clip] eval@50 k1:0.93 k2:1.00 k3:0.90 k4:0.43 k5:0.07 k6:0.00 reverse:0.93 rev_fy:0.10 (52s)
+[mixk_s0_d2_clip] step 55 loss 0.660 k2:0.87 k3:0.36 k4:0.77 11.4s
+[mixk_s0_d2_clip] step 60 loss 0.294 k2:0.01 k3:0.34 k4:0.55 8.0s
+[mixk_s0_d2_clip] step 65 loss 0.242 k2:0.06 k3:0.31 k4:0.34 13.7s
+[mixk_s0_d2_clip] step 70 loss 0.250 k2:0.00 k3:0.26 k4:0.51 9.8s
+[mixk_s0_d2_clip] step 75 loss 0.210 k2:0.01 k3:0.13 k4:0.48 7.9s
+[mixk_s0_d2_clip] step 80 loss 0.486 k2:0.02 k3:0.30 k4:1.09 8.0s
+[mixk_s0_d2_clip] step 85 loss 0.420 k2:0.03 k3:0.34 k4:0.94 7.9s
+[mixk_s0_d2_clip] step 90 loss 0.239 k2:0.15 k3:0.02 k4:0.53 8.7s
+[mixk_s0_d2_clip] step 95 loss 0.050 k2:0.00 k3:0.01 k4:0.13 8.9s
+[mixk_s0_d2_clip] step 100 loss 0.171 k2:0.00 k3:0.10 k4:0.43 7.9s
+[mixk_s0_d2_clip] eval@100 k1:0.93 k2:1.00 k3:1.00 k4:0.90 k5:0.27 k6:0.03 reverse:0.97 rev_fy:0.07 (50s)
+[mixk_s0_d2_clip] step 105 loss 0.059 k2:0.00 k3:0.01 k4:0.16 8.7s
+[mixk_s0_d2_clip] step 110 loss 0.039 k2:0.02 k3:0.06 k4:0.04 8.1s
+[mixk_s0_d2_clip] step 115 loss 0.017 k2:0.00 k3:0.02 k4:0.04 8.7s
+[mixk_s0_d2_clip] step 120 loss 0.005 k2:0.00 k3:0.01 k4:0.01 9.5s
+[mixk_s0_d2_clip] step 125 loss 0.160 k2:0.00 k3:0.01 k4:0.46 9.4s
+[mixk_s0_d2_clip] eval@125 k1:0.93 k2:1.00 k3:1.00 k4:0.97 k5:0.27 k6:0.00 reverse:0.97 rev_fy:0.07 (47s)
+[mixk_s0_d2_clip] early stop at step 125: ['k2', 'k3', 'k4'] all above 0.92
+[mixk_s0_d2_clip] final export 39s
+[train] d2 finished {"steps_run": 125, "wall_seconds": 1643.2, "step_seconds_mean": 10.964118949890137, "step_seconds_median": 9.99067497253418} stopped=early stop at step 125: ['k2', 'k3', 'k4'] all above 0.92

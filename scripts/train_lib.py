@@ -517,7 +517,18 @@ def run(cfg: Config, resume: bool = False) -> dict:
             print(f"[{cfg.name}] {stopped}", flush=True)
 
         summary.update(last_step=last_step, stopped=stopped)
-        if cfg.final_export:
+        step_file = cfg.out_dir / f"adapter_stats_step{last_step}.json"
+        if cfg.final_export and last_step in cfg.export_steps and step_file.exists():
+            # the adapter was already exported after this step, so reuse those stats (no second download)
+            fin = json.loads(step_file.read_text())
+            fin["step"] = last_step
+            fin["summary"] = summarize_stats(fin)
+            fin["reused_from"] = step_file.name
+            (cfg.out_dir / "adapter_stats.json").write_text(json.dumps(fin, indent=1))
+            log.write({"type": "export", "step": last_step, "seconds": 0.0, "reused_from": step_file.name})
+            print(f"[{cfg.name}] final export reused {step_file.name}", flush=True)
+            summary.update(looped_share={q: v["all"]["looped_share"] for q, v in fin["summary"].items()})
+        elif cfg.final_export:
             t0 = time.time()
             fin, _ = export_and_stats(log, tc, rest, f"{cfg.name}-final", cfg.export_ttl, A0=A0)
             fin["step"] = last_step
