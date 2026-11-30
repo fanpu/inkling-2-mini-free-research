@@ -1,0 +1,16 @@
+[base] k=1 300 requests in 104s
+[base] k=2 300 requests in 103s
+[base] k=3 300 requests in 97s
+[base] k=4 300 requests in 105s
+[base] k=5 300 requests in 95s
+[base] k=6 300 requests in 94s
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[regen] sampler weights saved in 29s
+[regen] check lp -8.627176284790039 note 19 -8.627176284790039
+[regen] k=1 300 requests in 104s
+[regen] k=2 300 requests in 100s
+[regen] k=3 300 requests in 100s
+[regen] k=4 300 requests in 105s
+[regen] k=5 300 requests in 101s
+[regen] k=6 300 requests in 99s
