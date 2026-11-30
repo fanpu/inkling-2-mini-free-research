@@ -105,6 +105,8 @@ class Config:
     train_mlp: bool = True              # create_lora_training_client module switches (Tinker defaults)
     train_attn: bool = True
     train_unembed: bool = True
+    init_state: str | None = None       # start a fresh run from this saved state (weights + optimizer) ...
+    init_step: int = 0                  # ... counting steps from here (used only when not resuming)
 
     def __post_init__(self):
         assert self.optimizer in ("adamw", "dimuon"), self.optimizer
@@ -393,6 +395,8 @@ def run(cfg: Config, resume: bool = False) -> dict:
     """Train, evaluate on cfg.eval_steps, export. Returns a summary dict."""
     cfg.out_dir.mkdir(parents=True, exist_ok=True)
     state_path, state_step = _last_state(cfg.out_dir / "train_log.jsonl") if resume else (None, -1)
+    if state_path is None and cfg.init_state:  # replay from another run's saved state
+        state_path, state_step = cfg.init_state, cfg.init_step
     log = RunLog(cfg.out_dir, append=resume)
     h = _SDKWarnings(log.warnings)
     logging.getLogger("tinker").addHandler(h)

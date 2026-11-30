@@ -1,0 +1,69 @@
+[long] sgd_k4_s1_long attempt 0 resume=False 23:22:07
+  [queue] Model creation: QueueState.ACTIVE reason=None
+[sgd_k4_s1_long] client ready 8s
+  [queue] Training: QueueState.ACTIVE reason=None
+[sgd_k4_s1_long] eval@0 k1:1.00 k2:0.37 k3:0.13 k4:0.03 k6:0.00 reverse:0.53 rev_fy:0.30 (60s)
+[sgd_k4_s1_long] step 1 loss 5.146 k4:5.15 8.7s
+[sgd_k4_s1_long] step 2 loss 3.262 k4:3.26 10.5s
+[sgd_k4_s1_long] step 3 loss 3.191 k4:3.19 12.4s
+[sgd_k4_s1_long] step 5 loss 3.110 k4:3.11 9.5s
+[sgd_k4_s1_long] step 10 loss 3.081 k4:3.08 11.8s
+[sgd_k4_s1_long] step 15 loss 3.188 k4:3.19 9.5s
+[sgd_k4_s1_long] step 20 loss 3.162 k4:3.16 9.5s
+[sgd_k4_s1_long] step 25 loss 3.238 k4:3.24 12.6s
+[sgd_k4_s1_long] step 30 loss 3.199 k4:3.20 10.7s
+[sgd_k4_s1_long] step 35 loss 3.191 k4:3.19 9.8s
+[sgd_k4_s1_long] step 40 loss 3.183 k4:3.18 9.6s
+[sgd_k4_s1_long] step 45 loss 3.038 k4:3.04 11.6s
+[sgd_k4_s1_long] step 50 loss 3.174 k4:3.17 8.8s
+[sgd_k4_s1_long] step-50 export 41s
+[sgd_k4_s1_long] eval@50 k1:1.00 k2:0.33 k3:0.07 k4:0.03 k6:0.07 reverse:0.83 rev_fy:0.13 (91s)
+[sgd_k4_s1_long] step 55 loss 3.309 k4:3.31 9.6s
+[sgd_k4_s1_long] step 60 loss 3.158 k4:3.16 13.7s
+[sgd_k4_s1_long] step 65 loss 3.008 k4:3.01 9.6s
+[sgd_k4_s1_long] step 70 loss 3.089 k4:3.09 10.2s
+[sgd_k4_s1_long] step 75 loss 1.943 k4:1.94 10.6s
+[sgd_k4_s1_long] step 80 loss 1.614 k4:1.61 11.6s
+[sgd_k4_s1_long] step 85 loss 1.175 k4:1.18 13.9s
+[sgd_k4_s1_long] step 90 loss 0.734 k4:0.73 13.9s
+[sgd_k4_s1_long] step 95 loss 0.434 k4:0.43 13.8s
+[sgd_k4_s1_long] step 100 loss 0.066 k4:0.07 11.9s
+[sgd_k4_s1_long] step-100 export 44s
+[sgd_k4_s1_long] eval@100 k1:0.13 k2:0.00 k3:0.00 k4:0.97 k6:0.00 reverse:0.57 rev_fy:0.40 (47s)
+[sgd_k4_s1_long] step 105 loss 0.435 k4:0.43 11.7s
+[sgd_k4_s1_long] step 110 loss 0.006 k4:0.01 13.6s
+[sgd_k4_s1_long] step 115 loss 0.004 k4:0.00 23.7s
+[sgd_k4_s1_long] step 120 loss 0.032 k4:0.03 10.8s
+[sgd_k4_s1_long] step 125 loss 0.008 k4:0.01 15.0s
+[sgd_k4_s1_long] step 130 loss 0.013 k4:0.01 15.2s
+[sgd_k4_s1_long] step 135 loss 0.004 k4:0.00 14.9s
+[sgd_k4_s1_long] step 140 loss 0.005 k4:0.00 13.0s
+[sgd_k4_s1_long] step 145 loss 0.005 k4:0.01 11.5s
+[sgd_k4_s1_long] step 150 loss 0.001 k4:0.00 12.6s
+[sgd_k4_s1_long] step-150 export 42s
+[sgd_k4_s1_long] eval@150 k1:0.10 k2:0.00 k3:0.00 k4:1.00 k6:0.00 reverse:0.17 rev_fy:0.50 (47s)
+[sgd_k4_s1_long] step 155 loss 0.001 k4:0.00 12.6s
+[sgd_k4_s1_long] step 160 loss 0.009 k4:0.01 9.7s
+[sgd_k4_s1_long] step 165 loss 0.015 k4:0.01 11.8s
+[sgd_k4_s1_long] step 170 loss 0.001 k4:0.00 11.3s
+[sgd_k4_s1_long] step 175 loss 0.004 k4:0.00 10.6s
+[sgd_k4_s1_long] step 180 loss 0.001 k4:0.00 38.0s
+[sgd_k4_s1_long] step 185 loss 0.280 k4:0.28 11.0s
+[sgd_k4_s1_long] step 190 loss 0.003 k4:0.00 10.5s
+[sgd_k4_s1_long] step 195 loss 0.029 k4:0.03 13.8s
+[sgd_k4_s1_long] step 200 loss 0.006 k4:0.01 11.4s
+[sgd_k4_s1_long] step-200 export 45s
+[sgd_k4_s1_long] eval@200 k1:0.10 k2:0.00 k3:0.00 k4:1.00 k6:0.00 reverse:0.07 rev_fy:0.67 (46s)
+[sgd_k4_s1_long] step 205 loss 0.001 k4:0.00 12.3s
+[sgd_k4_s1_long] step 210 loss 0.001 k4:0.00 11.2s
+[sgd_k4_s1_long] step 215 loss 0.006 k4:0.01 11.5s
+[sgd_k4_s1_long] step 220 loss 0.011 k4:0.01 11.8s
+[sgd_k4_s1_long] step 225 loss 0.001 k4:0.00 13.7s
+[sgd_k4_s1_long] step 230 loss 0.001 k4:0.00 11.4s
+[sgd_k4_s1_long] step 235 loss 0.001 k4:0.00 11.9s
+[sgd_k4_s1_long] step 240 loss 0.026 k4:0.03 13.8s
+[sgd_k4_s1_long] step 245 loss 0.001 k4:0.00 12.6s
+[sgd_k4_s1_long] step 250 loss 0.003 k4:0.00 12.6s
+[sgd_k4_s1_long] eval@250 k1:0.13 k2:0.00 k3:0.00 k4:1.00 k6:0.00 reverse:0.20 rev_fy:0.57 (47s)
+[sgd_k4_s1_long] final export 40s
+[long] sgd_k4_s1_long finished {"steps_run": 250, "wall_seconds": 4273.0, "step_seconds_mean": 14.595789336204529, "step_seconds_median": 11.900795936584473}

@@ -90,3 +90,69 @@ What this adds.
 - Each single condition adapter again applies a fixed hop count. The seed 1 k = 2 adapter takes two hops on 30 of 30 prompts at k = 3 and k = 4. The seed 1 k = 4 adapter takes four or five hops on 30 of 30 prompts at k = 4.
 
 Limits. Two seeds per condition, 30 eval examples, and the k = 4 adapters are not finished learning at step 100 (0.60 and 0.77 on k = 4).
+
+## Update 2026-11-28, 250-step runs
+
+The k = 4 shift toward the middle of the loop holds at convergence on both seeds. It cannot be checked at matched total $B$ norm, because the k = 2 adapter stops growing before a k = 4 adapter has learned anything. Code is in `scripts/15_single_condition_long.py`, numbers in `artifacts/e2_single/long_tables.json`, figure in `artifacts/e2_single/middle_share_vs_norm.png`.
+
+Three runs repeat the 100-step setup above for 250 steps, with adapter exports after steps 50, 100, 150, 200 and 250. They are k = 4 with LoRA seeds 0 and 1, and k = 2 with LoRA seed 0. $M$ is the share of the looped squared $B$ norm that sits in layers 10 to 13,
+$$M = \frac{\sum_{\ell=10}^{13} \lVert B_\ell \rVert_F^2}{\sum_{\ell=6}^{17} \lVert B_\ell \rVert_F^2},$$
+where $\lVert B_\ell \rVert_F^2$ sums over the modules of layer $\ell$.
+
+![Middle share against norm](../artifacts/e2_single/middle_share_vs_norm.png)
+
+### Trajectories
+
+| Run | Step | $\lVert B \rVert_F$ | $S$ | $M$ | Accuracy on own condition |
+|---|---|---|---|---|---|
+| k = 2, seed 0 | 50 | 1.059 | 0.948 | 0.476 | 1.00 |
+| k = 2, seed 0 | 150 | 1.089 | 0.949 | 0.476 | 1.00 |
+| k = 2, seed 0 | 250 | 1.094 | 0.950 | 0.476 | 1.00 |
+| k = 4, seed 0 | 50 | 1.334 | 0.935 | 0.466 | 0.03 |
+| k = 4, seed 0 | 100 | 1.629 | 0.950 | 0.566 | 0.83 |
+| k = 4, seed 0 | 150 | 1.913 | 0.960 | 0.603 | 1.00 |
+| k = 4, seed 0 | 200 (after collapse) | 4.754 | 0.970 | 0.650 | 0.07 |
+| k = 4, seed 0 | 250 (after collapse) | 5.460 | 0.970 | 0.652 | 0.10 |
+| k = 4, seed 1 | 50 | 1.268 | 0.927 | 0.473 | 0.03 |
+| k = 4, seed 1 | 100 | 1.596 | 0.948 | 0.602 | 0.97 |
+| k = 4, seed 1 | 150 | 1.760 | 0.956 | 0.643 | 1.00 |
+| k = 4, seed 1 | 250 | 1.804 | 0.956 | 0.644 | 1.00 |
+
+The k = 2 adapter has converged by step 50. Its norm grows by 3% from step 50 to 250 and $M$ stays at 0.476. The seed-1 k = 4 adapter converges by step 150 and changes little after (norm 1.760 to 1.804, $M$ 0.643 to 0.644). Its train loss over steps 151 to 250 has median 0.0017 and exceeds 0.1 on 2 of 100 steps. The seed-0 k = 4 run collapsed at step 184 (next section).
+
+### The seed-0 k = 4 collapse
+
+The seed-0 k = 4 run scored 1.00 on k = 4 at step 150 and then failed. The per-step train loss below is the mean over the batch of 32, taken from `sgd_k4_s0_long/train_log.jsonl`.
+
+- Steps 101 to 150 had median loss 0.049, with 20 of 50 steps above 0.1.
+- Steps 151 to 183 had median loss 0.010. 24 of the 33 steps lay between 0.0019 and 0.051. The other 9 were spikes of 0.155 (step 151), 0.150 (155), 0.314 (162), 0.307 (170), 0.259 (174), 0.340 (175), 0.183 (179), 0.235 (181) and 0.111 (182).
+- Step 183 had loss 0.035. Step 184 had loss 5.649. A step's loss is computed before that step's update, so the weights broke in the update of step 183 or earlier.
+- Step 185 had loss 0.370, then 2.539 (186), 3.318 (187) and 3.895 (189). The loss never came back. It was 3.295 at step 200 and stayed between 3.20 and 3.34 over steps 201 to 250, close to chance ($\ln 26 = 3.26$).
+- Total $\lVert B \rVert_F$ went from 1.913 at step 150 to 4.754 at step 200 and 5.460 at step 250. Accuracy on k = 4 was 0.07 at step 200 and 0.10 at step 250.
+
+No API errors or SDK warnings were logged in any of the three runs. The exports after steps 200 and 250 of this run are excluded from every comparison below. Note 14 replays the collapse from the step-150 state.
+
+### Differences in $M$
+
+| Comparison | $\lVert B \rVert_F$ of each | $\Delta M$ | $\Delta S$ |
+|---|---|---|---|
+| Converged, k = 4 seed 0 at 150 minus k = 2 at 250 | 1.913, 1.094 | +0.128 | +0.0102 |
+| Converged, k = 4 seed 1 at 250 minus k = 2 at 250 | 1.804, 1.094 | +0.168 | +0.0065 |
+| Closest norm, k = 4 seed 0 at 50 minus k = 2 at 250 | 1.334, 1.094 | −0.010 | −0.0142 |
+| Closest norm, k = 4 seed 1 at 50 minus k = 2 at 250 | 1.268, 1.094 | −0.002 | −0.0221 |
+| Seed 1 minus seed 0, k = 4, at 100 | 1.596, 1.629 | +0.037 | −0.0019 |
+| Seed 1 minus seed 0, k = 4, at 150 | 1.760, 1.913 | +0.039 | −0.0042 |
+| 250-step run minus 100-step run at step 100, k = 4 seed 0 | 1.629, 1.661 | −0.006 | −0.0016 |
+| 250-step run minus 100-step run at step 100, k = 4 seed 1 | 1.596, 1.465 | +0.056 | +0.0079 |
+
+"Converged" pairs the last stable export with accuracy at least 0.9 on the trained condition. "Closest norm" pairs the two stable exports (step 50 or later) with the nearest total norm.
+
+What this shows.
+
+- At convergence a k = 4 adapter puts 0.128 to 0.168 more of its looped weight in layers 10 to 13 than the k = 2 adapter. This is larger than at step 100 (0.075 to 0.088) and larger than the k = 4 seed gap at step 150 (0.039).
+- The k = 2 adapter never grows past $\lVert B \rVert_F = 1.094$, and no k = 4 export at that size has learned k = 4. The closest pairs use k = 4 at step 50, when it scored 0.03 and its $M$ (0.466 and 0.473) equalled the k = 2 value (0.476). So a matched-norm comparison of two trained adapters is not possible with these runs.
+- Within each k = 4 run, $M$ rises together with norm and with accuracy (for seed 1, 0.473, 0.602 and 0.643 at accuracy 0.03, 0.97 and 1.00). These runs cannot say whether the shift comes from learning four hops or from a larger update in general. The k = 2 run covers too small a range of norms (1.059 to 1.094) to show how $M$ would move with size.
+- $S$ does not separate the conditions. The converged differences (+0.010 and +0.007) are of the size of the seed gaps.
+- The two 250-step runs repeat the 100-step runs at step 100 to within 0.006 in $M$ for seed 0 and 0.056 for seed 1. The seed-1 runs scored 0.97 and 0.77 at step 100, so they were at different points of learning when compared.
+
+Limits. One k = 2 seed at 250 steps, two k = 4 seeds of which one collapsed after step 150, 30 eval examples per condition.

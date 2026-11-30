@@ -1,0 +1,90 @@
+[replay] A_replay attempt 0 01:42:08
+  [queue] Model creation: QueueState.ACTIVE reason=None
+[collapse_A_replay] resumed from step 150
+[collapse_A_replay] client ready 31s
+  [queue] Training: QueueState.ACTIVE reason=None
+[collapse_A_replay] step 155 loss 0.004 k4:0.00 10.5s
+[collapse_A_replay] step 160 loss 3.145 k4:3.14 14.9s
+[collapse_A_replay] step 165 loss 0.668 k4:0.67 8.7s
+[collapse_A_replay] step 170 loss 0.318 k4:0.32 12.3s
+[collapse_A_replay] step 175 loss 0.080 k4:0.08 8.6s
+[collapse_A_replay] step 180 loss 0.011 k4:0.01 11.3s
+[collapse_A_replay] step 185 loss 0.261 k4:0.26 11.2s
+[collapse_A_replay] step 190 loss 0.054 k4:0.05 12.6s
+[collapse_A_replay] step 195 loss 0.009 k4:0.01 10.5s
+[collapse_A_replay] step 200 loss 0.090 k4:0.09 10.5s
+[collapse_A_replay] eval@200 k1:0.10 k4:1.00 reverse:0.17 rev_fy:0.07 (35s)
+[collapse_A_replay] final export 39s
+[replay] A_replay finished {"steps_run": 50, "wall_seconds": 710.9, "step_seconds_mean": 12.080132040977478, "step_seconds_median": 10.543880939483643}
+[replay] B_clip1500 attempt 0 01:53:59
+  [queue] Model creation: QueueState.ACTIVE reason=None
+[collapse_B_clip1500] resumed from step 150
+[collapse_B_clip1500] client ready 33s
+  [queue] Training: QueueState.ACTIVE reason=None
+[collapse_B_clip1500] step 155 loss 0.076 k4:0.08 18.8s
+[collapse_B_clip1500] step 160 loss 0.005 k4:0.00 11.5s
+[collapse_B_clip1500] step 165 loss 0.035 k4:0.04 10.7s
+[collapse_B_clip1500] step 170 loss 0.008 k4:0.01 10.4s
+[collapse_B_clip1500] step 175 loss 0.011 k4:0.01 39.2s
+[collapse_B_clip1500] step 180 loss 0.002 k4:0.00 12.8s
+[collapse_B_clip1500] step 185 loss 0.003 k4:0.00 11.7s
+[collapse_B_clip1500] step 190 loss 0.003 k4:0.00 10.7s
+[collapse_B_clip1500] step 195 loss 0.020 k4:0.02 10.6s
+[collapse_B_clip1500] step 200 loss 0.008 k4:0.01 9.9s
+[collapse_B_clip1500] eval@200 k1:0.07 k4:1.00 reverse:0.03 rev_fy:0.30 (37s)
+[collapse_B_clip1500] final export 40s
+[replay] B_clip1500 finished {"steps_run": 50, "wall_seconds": 828.2, "step_seconds_mean": 14.347111353874206, "step_seconds_median": 11.697349786758423}
+[replay] B_clip150 attempt 0 02:07:47
+  [queue] Model creation: QueueState.ACTIVE reason=None
+[collapse_B_clip150] resumed from step 150
+[collapse_B_clip150] client ready 35s
+  [queue] Training: QueueState.ACTIVE reason=None
+[collapse_B_clip150] step 155 loss 0.020 k4:0.02 14.3s
+[collapse_B_clip150] step 160 loss 0.034 k4:0.03 11.4s
+[collapse_B_clip150] step 165 loss 0.211 k4:0.21 14.1s
+[collapse_B_clip150] step 170 loss 0.007 k4:0.01 11.5s
+[collapse_B_clip150] step 175 loss 0.004 k4:0.00 16.4s
+[collapse_B_clip150] step 180 loss 0.001 k4:0.00 14.9s
+[collapse_B_clip150] step 185 loss 0.198 k4:0.20 11.4s
+[collapse_B_clip150] step 190 loss 0.003 k4:0.00 19.8s
+[collapse_B_clip150] step 195 loss 0.022 k4:0.02 11.7s
+[collapse_B_clip150] step 200 loss 0.003 k4:0.00 11.6s
+[collapse_B_clip150] eval@200 k1:0.07 k4:1.00 reverse:0.17 rev_fy:0.20 (32s)
+[collapse_B_clip150] final export 40s
+[replay] B_clip150 finished {"steps_run": 50, "wall_seconds": 770.3, "step_seconds_mean": 13.249154567718506, "step_seconds_median": 12.522693157196045}
+[replay] C_halflr attempt 0 02:20:38
+  [queue] Model creation: QueueState.ACTIVE reason=None
+[collapse_C_halflr] resumed from step 150
+[collapse_C_halflr] client ready 18s
+  [queue] Training: QueueState.ACTIVE reason=None
+[collapse_C_halflr] step 155 loss 0.007 k4:0.01 10.3s
+[collapse_C_halflr] step 160 loss 0.058 k4:0.06 20.1s
+[collapse_C_halflr] step 165 loss 0.232 k4:0.23 13.6s
+[collapse_C_halflr] step 170 loss 0.005 k4:0.01 11.3s
+[collapse_C_halflr] step 175 loss 0.005 k4:0.01 10.6s
+[collapse_C_halflr] step 180 loss 0.002 k4:0.00 12.4s
+[collapse_C_halflr] step 185 loss 0.490 k4:0.49 10.5s
+[collapse_C_halflr] step 190 loss 0.002 k4:0.00 11.8s
+[collapse_C_halflr] step 195 loss 0.057 k4:0.06 8.7s
+[collapse_C_halflr] step 200 loss 0.005 k4:0.01 64.6s
+[collapse_C_halflr] eval@200 k1:0.07 k4:1.00 reverse:0.23 rev_fy:0.23 (29s)
+[collapse_C_halflr] final export 42s
+[replay] C_halflr finished {"steps_run": 50, "wall_seconds": 869.8, "step_seconds_mean": 15.588127689361572, "step_seconds_median": 11.75455617904663}
+[replay] D_data2 attempt 0 02:35:07
+  [queue] Model creation: QueueState.ACTIVE reason=None
+[collapse_D_data2] resumed from step 150
+[collapse_D_data2] client ready 60s
+  [queue] Training: QueueState.ACTIVE reason=None
+[collapse_D_data2] step 155 loss 0.010 k4:0.01 10.5s
+[collapse_D_data2] step 160 loss 0.988 k4:0.99 10.6s
+[collapse_D_data2] step 165 loss 0.522 k4:0.52 8.7s
+[collapse_D_data2] step 170 loss 0.102 k4:0.10 9.7s
+[collapse_D_data2] step 175 loss 0.126 k4:0.13 12.0s
+[collapse_D_data2] step 180 loss 0.021 k4:0.02 9.4s
+[collapse_D_data2] step 185 loss 6.037 k4:6.04 10.2s
+[collapse_D_data2] step 190 loss 1.743 k4:1.74 10.6s
+[collapse_D_data2] step 195 loss 1.004 k4:1.00 11.5s
+[collapse_D_data2] step 200 loss 0.755 k4:0.76 11.3s
+[collapse_D_data2] eval@200 k1:0.10 k4:0.73 reverse:0.43 rev_fy:0.47 (31s)
+[collapse_D_data2] final export 44s
+[replay] D_data2 finished {"steps_run": 50, "wall_seconds": 756.0, "step_seconds_mean": 12.421182813644409, "step_seconds_median": 11.235758781433105}

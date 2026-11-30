@@ -1,0 +1,18 @@
+[replay] A_replay2 attempt 0 02:47:52
+  [queue] Model creation: QueueState.ACTIVE reason=None
+[collapse_A_replay2] resumed from step 150
+[collapse_A_replay2] client ready 27s
+  [queue] Training: QueueState.ACTIVE reason=None
+[collapse_A_replay2] step 155 loss 0.008 k4:0.01 12.3s
+[collapse_A_replay2] step 160 loss 0.015 k4:0.02 17.9s
+[collapse_A_replay2] step 165 loss 0.074 k4:0.07 10.4s
+[collapse_A_replay2] step 170 loss 0.175 k4:0.17 12.9s
+[collapse_A_replay2] step 175 loss 0.169 k4:0.17 12.8s
+[collapse_A_replay2] step 180 loss 0.004 k4:0.00 11.6s
+[collapse_A_replay2] step 185 loss 0.560 k4:0.56 11.6s
+[collapse_A_replay2] step 190 loss 0.290 k4:0.29 10.8s
+[collapse_A_replay2] step 195 loss 0.066 k4:0.07 9.8s
+[collapse_A_replay2] step 200 loss 0.018 k4:0.02 10.4s
+[collapse_A_replay2] eval@200 k1:0.10 k4:0.93 reverse:0.30 rev_fy:0.33 (33s)
+[collapse_A_replay2] final export 39s
+[replay] A_replay2 finished {"steps_run": 50, "wall_seconds": 886.5, "step_seconds_mean": 15.717490134239197, "step_seconds_median": 11.56053614616394}

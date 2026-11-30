@@ -1,7 +1,7 @@
 # Project State
 
-**Last updated:** 2026-11-27
-**Phase:** Phase 1. All three hypotheses have a first answer. Open work is the stability edge, Dimuon's step rule and the write-up.
+**Last updated:** 2026-11-30
+**Phase:** Phase 1. All three hypotheses have a first answer. Open work is the late-training instability in SGD mode (note 14), Dimuon's step rule and the write-up.
 
 ## Verified facts
 
@@ -36,6 +36,10 @@ Details and sources are in the notes. Each line here has been checked by a scrip
 - A single-condition adapter learns a fixed hop count. The k = 2 adapter takes two hops on every k = 3 and k = 4 prompt (note 12).
 - In SGD mode with the unembedding off, attention-only training learns at effective rate 8.7e-4 and collapses at 1.1e-3. Experts-only learns at 1.1e-3 and collapses at 1.5e-3. Both together collapse at 8.7e-4. Measured by first-update norm, all three fit one threshold between 1.29 and 1.64, which suggests the edge is set by total step size (note 13).
 - A collapsing run and a learning run differ only by a uniform rescale of the adapter over the first 10 steps. No layer range or module type grows faster (per-layer growth ratio 0.98 to 1.03) (note 13).
+- At convergence the k = 4 shift toward the middle of the loop holds on both seeds. Converged k = 4 adapters put 0.128 and 0.168 more of their looped weight in layers 10 to 13 than the k = 2 adapter, against a k = 4 seed gap of 0.039. It cannot be checked at matched total B norm, because the k = 2 adapter stops growing at norm 1.09, before any k = 4 adapter has learned. Hop count, training stage and movement stay confounded (note 12, 250-step update).
+- The service is not deterministic. A state reloaded with its optimizer reproduces the next loss bit for bit, and the loss one step later already differs between identical replays (note 14). Fresh runs with identical seeds differ from step 2 on. At step 100 one rerun differed by 0.056 in middle share (note 12).
+- SGD mode at effective rate 2.9e-4 is not stable over long horizons. The seed-0 k = 4 run reached 1.00 at step 150, then its loss jumped from 0.035 to 5.65 at step 184 and stayed at chance, with B norm going from 1.91 to 4.75. Replays from the step-150 state do not collapse at the same step, but at the original rate 3 of 4 runs (original, one exact replay, one with new data order) go above loss 2. One run each with gradient clipping (1500 and 150) and with half the rate stayed below loss 0.5 (note 14).
+- The collapse scaled the adapter up by 2.0 to 3.0 in every layer from 0 to 17 and by 1.11 in layers 18 to 23. Attention grew 2.66 against 1.91 for experts (note 14).
 - In the pure-chain scalar model, looping multiplies the gradient by $K w_0^{K-1}$ and the sharpness by its square, and scale-free optimizers hide this in weight space (note 03).
 
 ## Unverified or unknown
@@ -55,9 +59,10 @@ Details and sources are in the notes. Each line here has been checked by a scrip
 ## Next actions
 
 1. **H2 cannot be tested with the tools available.** Module-group switches cannot separate looped from unlooped layers, since both groups put about 0.92 of their update in the loop (note 13, D-027).
-2. **Finish the k = 4 runs.** They were still learning at step 100. Rerun at 200 steps to check the middle-third shift at convergence.
-3. **Dimuon step rule.** Still unknown beyond step one.
-4. **Orientation page.** Add the single-condition results.
+2. **Late instability in SGD mode.** Note 14 has one run per arm. Repeat the clip and half-rate arms to see whether they prevent collapse or only make it rarer. Use gradient clipping in any SGD-mode run past 150 steps (D-029).
+3. **Numerical probes.** Candidates are the run-to-run jitter of the service by hop count, the conditioning (singular values) of looped against unlooped adapters, and precision in the toy model.
+4. **Dimuon step rule.** Still unknown beyond step one.
+5. **Orientation page.** Add the 250-step runs and the collapse replay.
 
 ## Files
 
@@ -72,6 +77,7 @@ Details and sources are in the notes. Each line here has been checked by a scrip
 - `notes/10_e2_pilot_sgd_mode.md`, `notes/11_controls.md`. `scripts/11` and `12` are the SGD-mode pilot and the controls.
 - `notes/12_e2_single_condition.md` and `scripts/13_e2_single_condition.py` are the single-condition runs.
 - `notes/13_edge_by_module.md` and `scripts/14_edge_by_module.py` are the stability-edge probes.
+- `scripts/15_single_condition_long.py` runs the single conditions to 250 steps (results in note 12). `notes/14_late_collapse_replay.md` and `scripts/16_collapse_replay.py` replay the late collapse from a saved state.
 - `notes/lit/01` to `04` are sub-agent literature and documentation reviews (see D-014).
 - `scripts/00_probe_free_tier.py`, `scripts/01_inspect_probe.py`, `scripts/02_looped_abx_toy.py`.
 - `docs/orientation.html` is the source of the human-facing orientation page, published privately at https://claude.ai/artifact/RNJnoBSSA7htrQbjwZVWhm. Republish to that URL after editing. It follows the owner's explainer rules: one 700px column, numbered steps with one idea each, KaTeX math (MathML output), live interactives with a reset, then summary, misconceptions, blind spots and sources.

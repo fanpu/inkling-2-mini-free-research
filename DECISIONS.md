@@ -86,3 +86,11 @@ Append-only chronological record of key architectural, experimental, and tooling
 
 - **D-027 — H2 is recorded as untestable on Tinker's free tier:**
   The SGD-mode stability edge tracks total first-update norm across module groups, and a collapsing run shows no layer-specific growth (note 13). Tinker has no per-layer adapter selection, and both module groups put most of their update in looped layers, so no available experiment separates looped from unlooped layers. H2 stays open, not refuted.
+
+## 2026-11-30
+
+- **D-028 — The middle-of-loop shift is recorded as real at convergence but not attributed to hop count:**
+  Converged k = 4 adapters hold 0.128 and 0.168 more of their looped weight in layers 10 to 13 than the k = 2 adapter (note 12). The k = 2 adapter stops growing at B norm 1.09, so no matched-norm comparison of two trained adapters exists. The claim stays "k = 4 training ends with more weight mid-loop", without a cause.
+
+- **D-029 — Results are compared against rerun noise, and long SGD-mode runs use clipping:**
+  The service is not deterministic (notes 12 and 14), so a difference counts only if it exceeds the spread between reruns with identical seeds, not only between seeds. SGD mode at effective rate 2.9e-4 can collapse after convergence (note 14), so runs past 150 steps set `grad_clip_norm` and exports after a loss above 2 are excluded.
