@@ -100,3 +100,6 @@ Append-only chronological record of key architectural, experimental, and tooling
 
 - **D-031 — The clipping and half-rate effects in note 14 are not confirmed, and the collapse is treated as state-dependent:**
   Twelve runs from a regenerated step-150 state did not collapse in any arm, and the arms spiked about equally (note 18). Note 14's one-run-per-arm gap is therefore not evidence that clipping or a smaller step prevents collapse. Clipping stays the default for long SGD-mode runs (D-029) as a precaution, not as a measured fix.
+
+- **D-032 — A single batch can set the adapter's layer profile, so placement claims need more than one data seed:**
+  One first batch (data seed 24) put 0.31 of the first update in layers 0 to 5 against about 0.05 for 22 other batches, and the profile persisted to step 150 (notes 23 and 24). Placement comparisons (S, M) now need at least two data seeds, and a run whose first-update S falls outside 0.93 to 0.95 is flagged before its placement is interpreted.

@@ -1,0 +1,86 @@
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[mix_d2] loss 4.850 create 8s step 24s export 39s S 0.945
+  elapsed 1.2 min
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[mix_d3] loss 4.033 create 5s step 22s export 39s S 0.940
+  elapsed 2.3 min
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[mix_d4] loss 4.799 create 4s step 34s export 40s S 0.946
+  elapsed 3.6 min
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[mix_d5] loss 3.303 create 5s step 26s export 38s S 0.950
+  elapsed 4.8 min
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[mix_d6] loss 4.233 create 5s step 33s export 40s S 0.947
+  elapsed 6.1 min
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[mix_d7] loss 4.136 create 5s step 24s export 42s S 0.941
+  elapsed 7.3 min
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[mix_d8] loss 4.517 create 5s step 26s export 40s S 0.942
+  elapsed 8.5 min
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[mix_d9] loss 4.689 create 5s step 32s export 39s S 0.945
+  elapsed 9.7 min
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[mix_d10] loss 4.297 create 5s step 32s export 46s S 0.940
+  elapsed 11.1 min
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.PAUSED_RATE_LIMIT reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[mix_d11] loss 3.494 create 4s step 75s export 46s S 0.943
+  elapsed 13.2 min
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[mix_d24_rep] loss 4.385 create 5s step 26s export 38s S 0.707
+  elapsed 14.4 min
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[k4_d2] loss 5.502 create 4s step 22s export 40s S 0.945
+  elapsed 15.5 min
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[k4_d3] loss 4.890 create 5s step 19s export 43s S 0.949
+  elapsed 16.6 min
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[k4_d4] loss 4.717 create 5s step 29s export 41s S 0.944
+  elapsed 17.9 min
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[k4_d5] loss 5.174 create 5s step 20s export 40s S 0.943
+  elapsed 18.9 min
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[k4_d6] loss 5.127 create 5s step 32s export 40s S 0.942
+  elapsed 20.3 min
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[k4_d7] loss 5.727 create 6s step 34s export 39s S 0.944
+  elapsed 21.6 min
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[k4_d8] loss 5.002 create 5s step 22s export 42s S 0.940
+  elapsed 22.7 min
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[k4_d9] loss 4.871 create 5s step 26s export 42s S 0.939
+  elapsed 24.0 min
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[k4_d10] loss 4.828 create 5s step 32s export 43s S 0.943
+  elapsed 25.3 min
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[k4_d11] loss 4.770 create 4s step 33s export 37s S 0.941
+  elapsed 26.5 min
