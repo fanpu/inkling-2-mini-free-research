@@ -67,8 +67,8 @@ math { font-size: 1.05em; } math[display="block"] { margin: 0.3rem 0; overflow-x
 <p class="lede">Inkling 2 Mini runs its middle 12 layers three times per token, reusing the same weights each time. We want to know how that reuse changes training when we fine-tune the model. This page teaches the ideas from scratch, then reports what we have measured and decided so far.</p>
 
 <div class="panel status">
-  <div><b>Where we are.</b> The feasibility probes are done, and so are three training pilots, two controls, runs that train on one hop count at a time with a second random seed, probes of what sets the stability edge, 250-step runs, a replay of a late collapse, a search for where the service's numerical noise comes from, a four-run repeat of that replay, a probe of the batch that spikes most often, a toy model of rounding in a shared weight and a probe of which wrong letter each model gives at each hop count. Each of our three hypotheses now has a first answer, summed up in the section after Step 22.</div>
-  <div><b>Main findings so far.</b> The gradient is about two times larger in the looped layers once a steady trend with depth is removed (Step 9), and at the start 0.95 of it sits in the loop whatever the task depth (Step 10). All three optimizers learn the task. AdamW and Dimuon spread the trained adapter evenly over the layers and make the model take 2 to 4 hops on every prompt (Step 11). SGD mode keeps the gradient's shape, with 0.95 of the adapter in the loop, and keeps one-hop lookups, but in short probes it collapses above an effective rate between \(5 \times 10^{-4}\) and \(8.7 \times 10^{-4}\) (Step 13). A low-rate AdamW control is still nearly flat (Step 14). Adapters trained on four hops and on two hops have the same looped share to within the noise between seeds, though the four-hop ones put more weight in the middle of the loop (Step 15). The stability edge tracks the total size of the first update, which cannot tell whether the loop sets it (Step 16). Run to convergence, the four-hop adapters hold 0.128 to 0.168 more of their looped weight mid-loop, though no matched-size comparison can say why. One of them collapsed at step 184 at our working rate, and the training service does not repeat a run exactly (Step 17). The forward pass and loss repeat bit for bit, but two gradient computations on the same batch differ by 7.9%, growing toward the input and no larger in the loop than its depth predicts (Step 18). Repeated with four runs per arm from a regenerated state, the replay did not collapse in any of 12 runs, and the clipped, half-rate and unchanged arms spiked about equally (Step 19). The batch that spiked in 11 of those 12 runs is high because of one example, which the model answers with the letter after three arrows instead of four. Across steps 151 to 250 the top 1% of examples carry 0.63 of the loss, and in all 32 the strongest wrong letter is the three-arrow one (Step 20). In a linear toy, a shared weight's gradient is as precise as the same terms kept separate unless its per-pass terms cancel, and generic loops cancelled little (Step 21). On fresh examples for \(k = 1\) to 6, the \(k = 4\) adapter answers the four-hop letter whenever \(k \ge 3\) and the untuned model mostly stops after one or two hops, so one hop short is the nearest wrong answer of a fixed hop count, not a general habit of the loop (Step 22). Step 15 rests on two seeds and most other results on one run per setting, so these suggest rather than establish.</div>
+  <div><b>Where we are.</b> The feasibility probes are done, and so are three training pilots, two controls, runs that train on one hop count at a time with a second random seed, probes of what sets the stability edge, 250-step runs, a replay of a late collapse, a search for where the service's numerical noise comes from, a four-run repeat of that replay, a probe of the batch that spikes most often, a toy model of rounding in a shared weight, a probe of which wrong letter each model gives at each hop count and a run trained on mixed hop counts with that probe repeated. Each of our three hypotheses now has a first answer, summed up in the section after Step 23.</div>
+  <div><b>Main findings so far.</b> The gradient is about two times larger in the looped layers once a steady trend with depth is removed (Step 9), and at the start 0.95 of it sits in the loop whatever the task depth (Step 10). All three optimizers learn the task. AdamW and Dimuon spread the trained adapter evenly over the layers and make the model take 2 to 4 hops on every prompt (Step 11). SGD mode keeps the gradient's shape, with 0.95 of the adapter in the loop, and keeps one-hop lookups, but in short probes it collapses above an effective rate between \(5 \times 10^{-4}\) and \(8.7 \times 10^{-4}\) (Step 13). A low-rate AdamW control is still nearly flat (Step 14). Adapters trained on four hops and on two hops have the same looped share to within the noise between seeds, though the four-hop ones put more weight in the middle of the loop (Step 15). The stability edge tracks the total size of the first update, which cannot tell whether the loop sets it (Step 16). Run to convergence, the four-hop adapters hold 0.128 to 0.168 more of their looped weight mid-loop, though no matched-size comparison can say why. One of them collapsed at step 184 at our working rate, and the training service does not repeat a run exactly (Step 17). The forward pass and loss repeat bit for bit, but two gradient computations on the same batch differ by 7.9%, growing toward the input and no larger in the loop than its depth predicts (Step 18). Repeated with four runs per arm from a regenerated state, the replay did not collapse in any of 12 runs, and the clipped, half-rate and unchanged arms spiked about equally (Step 19). The batch that spiked in 11 of those 12 runs is high because of one example, which the model answers with the letter after three arrows instead of four. Across steps 151 to 250 the top 1% of examples carry 0.63 of the loss, and in all 32 the strongest wrong letter is the three-arrow one (Step 20). In a linear toy, a shared weight's gradient is as precise as the same terms kept separate unless its per-pass terms cancel, and generic loops cancelled little (Step 21). On fresh examples for \(k = 1\) to 6, the \(k = 4\) adapter answers the four-hop letter whenever \(k \ge 3\) and the untuned model mostly stops after one or two hops, so one hop short is the nearest wrong answer of a fixed hop count, not a general habit of the loop (Step 22). An adapter trained on \(k = 2, 3, 4\) together reads \(k\) from the prompt for those counts and answers the nearest trained count outside them. At the size of the \(k = 4\) adapters it has the middle share of the \(k = 2\) adapter, so the mid-loop shift goes with training on four hops alone. Its looped share fell to 0.83 to 0.84, with the difference in layers 0 to 5, for a reason one run cannot identify (Step 23). Step 15 rests on two seeds and most other results on one run per setting, so these suggest rather than establish.</div>
   <div><b>Correction from the review.</b> The model's three passes are not simply chained. Each pass restarts from the same input and receives a gated message from the previous pass. Step 6 explains this and Step 8 gives the revised prediction.</div>
   <div><b>Blocked.</b> Uploading an edited adapter is disabled on this account, so the planned perturbation test is cancelled. Training clients also have to run one at a time. Every run uses the free model.</div>
 </div>
@@ -102,6 +102,7 @@ math { font-size: 1.05em; } math[display="block"] { margin: 0.3rem 0; overflow-x
   <li>The late spikes are a few examples answered one hop short.</li>
   <li>In a toy loop, sharing weights hurts precision only when the passes cancel.</li>
   <li>The trained adapter takes four hops whatever the prompt asks.</li>
+  <li>Trained on mixed hop counts, the adapter reads \(k\) and clamps outside the trained range.</li>
 </ol>
 <p>After the steps come where the three hypotheses stand, what we will do next, a summary, decisions, common misconceptions and blind spots.</p>
 
@@ -927,7 +928,7 @@ $$\Delta\theta \approx -\frac{\eta}{\epsilon}\,\hat m.$$
 
 <h2><span class="step">Step 15</span>Does a deeper task move weight into the loop?</h2>
 <p>Steps 11 to 14 trained every adapter on a mix of \(k = 2, 3, 4\). One adapter then serves all three depths, so it cannot show whether depth changes where weight lands. This step trains one adapter per task and compares them.</p>
-<p>The question is our third hypothesis, H3 for short. It says that as the hop count rises, a larger share of adapter weight lands in the looped layers, more than the reverse-lookup control produces. The reverse control is hard but needs only one lookup. The section after Step 22 lists all three hypotheses.</p>
+<p>The question is our third hypothesis, H3 for short. It says that as the hop count rises, a larger share of adapter weight lands in the looped layers, more than the reverse-lookup control produces. The reverse control is hard but needs only one lookup. The section after Step 23 lists all three hypotheses.</p>
 <p>Every run uses SGD mode from Step 12 at \(\eta_{\text{eff}} = 2.9 \times 10^{-4}\), rank 8, batches of 32 and no weight decay. Each trains for exactly 100 steps with early stopping off, so the adapters are compared after equal training. One adapter trains on \(k = 2\) only, one on \(k = 4\) only and one on reverse lookup only.</p>
 <p>The \(k = 2\) and \(k = 4\) adapters were each trained twice, with LoRA seeds 0 and 1. The <em>LoRA seed</em> is the random seed that draws the starting \(A\) matrices. The training data are the same for both seeds. The reverse adapter has seed 0 only.</p>
 
@@ -1843,22 +1844,152 @@ $$r = D_K(\phi) = \left\lvert \frac{\sin(K\phi/2)}{K \sin(\phi/2)} \right\rvert,
 <p class="note">What this does not show. It covers one trained state, from one LoRA seed, one data seed and one run at step 150, and one example seed. Other \(k = 4\) states may differ, in particular at \(k = 1\), where this one takes three hops and not four. The adapters trained on the \(k = 2, 3, 4\) mix in Step 11 were not probed. The left-out examples are 2.7 to 5.3% of each \(k\), so adding them back could move any share by at most \(16/300 = 0.053\). Letters outside the top 20 count as zero, which is at most 0.004 of the probability in any trained-model example.</p>
 <p class="take">Takeaway. One hop short is not the model's general error. The untuned model stops after one or two hops, and the trained adapter takes four whatever \(k\) the prompt names. Its one-hop-short answers, at \(k = 5\) and in Step 20, are the nearest wrong letter for a fixed four-hop model and say nothing about the loop stopping early.</p>
 
+<h2><span class="step">Step 23</span>Trained on mixed hop counts, the adapter reads \(k\) and clamps outside the trained range</h2>
+<p>Step 22 found that an adapter trained on \(k = 4\) alone takes four hops whatever the prompt asks. The next question is whether an adapter trained on several hop counts at once learns to read \(k\) from the prompt. Steps 11 to 15 trained such adapters, but their wrong answers were never probed on fresh examples. So we trained one new adapter on the mix and asked it every hop count from 1 to 6.</p>
+<p>The run uses the settings of the 250-step runs of Step 17. That is SGD mode at \(\eta_{\text{eff}} = 2.9 \times 10^{-4}\), rank 8, LoRA seed 0, batches of 32 and no weight decay, for 250 steps. Two things differ. Each batch holds \(k = 2, 3, 4\) in equal parts, 10 or 11 of each. And the run uses a new data seed, 24, and clips the gradient at norm 1500, as long runs now do. Clipping acted once. The gradient norm was 1972 at step 1, so the first update was scaled by \(1500/1972 = 0.76\). After that the norm never passed 1362.</p>
+<p>On the usual 30-example evaluation sets the adapter scored 1.00 on \(k = 2\) and \(k = 3\) and 0.93 on \(k = 4\) by step 150, and 1.00, 1.00 and 0.97 at step 250. The probe is the one of Step 22, run on the step-250 state with 200 fresh examples per \(k\) from a new seed. Accuracy counts all 200. Error shares leave out the 1 to 11 examples per \(k\) where \(T^{k+1}(x) = x\).</p>
+
+<details><summary>Pause and predict. This adapter answers two-, three- and four-hop questions correctly. Asked for five hops, what does it answer?</summary>
+<p>The four-hop letter \(T^4(x)\), in 175 of the 181 examples the chart counts. It follows \(k\) up to 4, and above that it stops at the largest count it was trained on.</p></details>
+
+<div class="panel">
+  <p class="try">Read the chart. It has the layout of the lower chart in Step 22. Each row is a requested hop count \(k\), and each column the hop \(j\) of the letter the model rates most likely. A darker cell is a larger share of the row, and the outlined cell is the correct answer \(T^k(x)\). The bracket marks the three hop counts the adapter was trained on.</p>
+<svg viewBox="0 0 660 244" role="img" aria-label="Share of examples whose most likely letter is T^j(x), for each requested hop count k from 1 to 6, for the adapter trained on k = 2, 3 and 4. It answers T^2, T^3 and T^4 at k = 2, 3 and 4, mostly T^2 at k = 1, and T^4 at k = 5 and 6">
+<text x="120" y="18" style="fill:var(--fg);font-weight:600">Trained on k = 2, 3, 4 (step-250 state)</text>
+<text x="153.1" y="40" text-anchor="middle">0</text>
+<text x="219.4" y="40" text-anchor="middle">1</text>
+<text x="285.6" y="40" text-anchor="middle">2</text>
+<text x="351.9" y="40" text-anchor="middle">3</text>
+<text x="418.1" y="40" text-anchor="middle">4</text>
+<text x="484.4" y="40" text-anchor="middle">5</text>
+<text x="550.6" y="40" text-anchor="middle">6</text>
+<text x="616.9" y="40" text-anchor="middle">other</text>
+<text x="110" y="65.5" text-anchor="end">k = 1 (157)</text>
+<rect x="121.0" y="49" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="187.2" y="49" width="64.2" height="24" rx="2" style="fill:var(--c-sgd)" fill-opacity="0.210"/>
+<text x="219.4" y="65.5" text-anchor="middle" style="fill:var(--fg)">0.16</text>
+<rect x="253.5" y="49" width="64.2" height="24" rx="2" style="fill:var(--c-sgd)" fill-opacity="0.850"/>
+<text x="285.6" y="65.5" text-anchor="middle" style="fill:var(--panel)">0.84</text>
+<rect x="319.8" y="49" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="386.0" y="49" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="452.2" y="49" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="518.5" y="49" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="584.8" y="49" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="187.2" y="49" width="64.2" height="24" rx="2" fill="none" style="stroke:var(--fg)" stroke-width="2"/>
+<text x="110" y="91.5" text-anchor="end">k = 2 (162)</text>
+<rect x="121.0" y="75" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="187.2" y="75" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="253.5" y="75" width="64.2" height="24" rx="2" style="fill:var(--c-sgd)" fill-opacity="1.000"/>
+<text x="285.6" y="91.5" text-anchor="middle" style="fill:var(--panel)">1.00</text>
+<rect x="319.8" y="75" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="386.0" y="75" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="452.2" y="75" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="518.5" y="75" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="584.8" y="75" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="253.5" y="75" width="64.2" height="24" rx="2" fill="none" style="stroke:var(--fg)" stroke-width="2"/>
+<text x="110" y="117.5" text-anchor="end">k = 3 (171)</text>
+<rect x="121.0" y="101" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="187.2" y="101" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="253.5" y="101" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="319.8" y="101" width="64.2" height="24" rx="2" style="fill:var(--c-sgd)" fill-opacity="1.000"/>
+<text x="351.9" y="117.5" text-anchor="middle" style="fill:var(--panel)">1.00</text>
+<rect x="386.0" y="101" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="452.2" y="101" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="518.5" y="101" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="584.8" y="101" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="319.8" y="101" width="64.2" height="24" rx="2" fill="none" style="stroke:var(--fg)" stroke-width="2"/>
+<text x="110" y="143.5" text-anchor="end">k = 4 (172)</text>
+<rect x="121.0" y="127" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="187.2" y="127" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="253.5" y="127" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="319.8" y="127" width="64.2" height="24" rx="2" style="fill:var(--c-sgd)" fill-opacity="0.082"/>
+<text x="351.9" y="143.5" text-anchor="middle" style="fill:var(--fg)">0.02</text>
+<rect x="386.0" y="127" width="64.2" height="24" rx="2" style="fill:var(--c-sgd)" fill-opacity="0.978"/>
+<text x="418.1" y="143.5" text-anchor="middle" style="fill:var(--panel)">0.98</text>
+<rect x="452.2" y="127" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="518.5" y="127" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="584.8" y="127" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="386.0" y="127" width="64.2" height="24" rx="2" fill="none" style="stroke:var(--fg)" stroke-width="2"/>
+<text x="110" y="169.5" text-anchor="end">k = 5 (181)</text>
+<rect x="121.0" y="153" width="64.2" height="24" rx="2" style="fill:var(--c-sgd)" fill-opacity="0.065"/>
+<text x="153.1" y="169.5" text-anchor="middle" style="fill:var(--fg)">0.01</text>
+<rect x="187.2" y="153" width="64.2" height="24" rx="2" style="fill:var(--c-sgd)" fill-opacity="0.065"/>
+<text x="219.4" y="169.5" text-anchor="middle" style="fill:var(--fg)">0.01</text>
+<rect x="253.5" y="153" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="319.8" y="153" width="64.2" height="24" rx="2" style="fill:var(--c-sgd)" fill-opacity="0.070"/>
+<text x="351.9" y="169.5" text-anchor="middle" style="fill:var(--fg)">0.01</text>
+<rect x="386.0" y="153" width="64.2" height="24" rx="2" style="fill:var(--c-sgd)" fill-opacity="0.969"/>
+<text x="418.1" y="169.5" text-anchor="middle" style="fill:var(--panel)">0.97</text>
+<rect x="452.2" y="153" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="518.5" y="153" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="584.8" y="153" width="64.2" height="24" rx="2" style="fill:var(--c-sgd)" fill-opacity="0.070"/>
+<text x="616.9" y="169.5" text-anchor="middle" style="fill:var(--fg)">0.01</text>
+<rect x="452.2" y="153" width="64.2" height="24" rx="2" fill="none" style="stroke:var(--fg)" stroke-width="2"/>
+<text x="110" y="195.5" text-anchor="end">k = 6 (193)</text>
+<rect x="121.0" y="179" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="187.2" y="179" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="253.5" y="179" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="319.8" y="179" width="64.2" height="24" rx="2" style="fill:var(--c-sgd)" fill-opacity="0.084"/>
+<text x="351.9" y="195.5" text-anchor="middle" style="fill:var(--fg)">0.03</text>
+<rect x="386.0" y="179" width="64.2" height="24" rx="2" style="fill:var(--c-sgd)" fill-opacity="0.961"/>
+<text x="418.1" y="195.5" text-anchor="middle" style="fill:var(--panel)">0.96</text>
+<rect x="452.2" y="179" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="518.5" y="179" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="584.8" y="179" width="64.2" height="24" rx="2" style="fill:var(--c-sgd)" fill-opacity="0.075"/>
+<text x="616.9" y="195.5" text-anchor="middle" style="fill:var(--fg)">0.02</text>
+<rect x="518.5" y="179" width="64.2" height="24" rx="2" fill="none" style="stroke:var(--fg)" stroke-width="2"/>
+<path d="M30 77 H24 V149 H30" fill="none" style="stroke:var(--muted)" stroke-width="1.5"/>
+<text transform="translate(16 113.0) rotate(-90)" text-anchor="middle">trained</text>
+<text x="385.0" y="230" text-anchor="middle">hop j of the most likely letter, T<tspan dy="-5" font-size="10">j</tspan><tspan dy="5">(x)</tspan></text>
+</svg>
+  <p class="try">From <code>top_letter_j_cycle_ge_8</code> under <code>error_modes</code> in <code>artifacts/mixed_k/tables.json</code>. As in Step 22, rows keep only examples whose cycle through \(x\) has at least 8 letters, which leaves 157 to 193 of the 200 per row, with the count in parentheses.</p>
+</div>
+
+<h3>Inside the trained range it reads \(k\)</h3>
+<p>On fresh examples the adapter is right on 200 of 200 at \(k = 2\), 200 of 200 at \(k = 3\) and 195 of 200 at \(k = 4\), with a 95% interval of 0.94 to 0.99 for the last. Its answer moves with the requested count, \(T^2(x)\) at \(k = 2\), \(T^3(x)\) at \(k = 3\) and \(T^4(x)\) at \(k = 4\). The \(k = 4\) adapter of Step 22 instead answered \(T^4(x)\) at \(k = 3\) in 0.98 of examples. On \(k = 4\) the near miss is again one hop short. All 4 errors left after the exclusion are \(T^3(x)\), and the mean probability on \(T^3(x)\) is 0.042 against 0.001 on \(T^5(x)\).</p>
+
+<h3>Outside it, the adapter clamps to the nearest trained count</h3>
+<p>At \(k = 1\) its most likely letter is \(T^2(x)\) in 132 of 157 examples and \(T^1(x)\) in the other 25, so it is right on only 0.165 of all 200. At \(k = 5\) and \(k = 6\) it is \(T^4(x)\) in 175 of 181 and 185 of 193, with a mean probability of 0.932 and 0.882, and the adapter is right on none of the 200 at either. It goes to the nearest trained count and does not extrapolate. So its errors are one hop short at \(k = 5\) and two hops short at \(k = 6\), for the same reason as in Step 22. Step 11 saw this clamp to 2 to 4 hops on the 30-example sets for the AdamW and Dimuon pilots.</p>
+<p>Unlike the earlier mixed runs, this one lost the one-hop skills it was never trained on. At step 250 it scores 0.27 on \(k = 1\) and 0.17 on reverse lookup on the 30-example sets, and on reverse it gives the forward letter in 0.60. The SGD-mode mixed run of Step 13 kept 0.90 and 1.00 at step 150, and its seed 1 repeat in Step 15 kept 0.97 and 0.93 at step 100.</p>
+
+<h3>Its middle share matches the \(k = 2\) adapter</h3>
+<div class="scroll"><table>
+<tr><th>Adapter</th><th>Trained on</th><th>Step</th><th>\(\|B\|_F\)</th><th>\(S\)</th><th>\(M\)</th><th>Share in layers 0 to 5</th></tr>
+<tr><td>This run</td><td>\(k = 2, 3, 4\)</td><td>150</td><td>1.792</td><td>0.832</td><td>0.467</td><td>0.157</td></tr>
+<tr><td>This run</td><td>\(k = 2, 3, 4\)</td><td>250</td><td>1.866</td><td>0.844</td><td>0.475</td><td>0.145</td></tr>
+<tr><td>Mixed run of Step 13, seed 0</td><td>\(k = 2, 3, 4\)</td><td>150</td><td>2.120</td><td>0.950</td><td>0.513</td><td>0.042</td></tr>
+<tr><td>Mixed run of Step 15, seed 1</td><td>\(k = 2, 3, 4\)</td><td>100</td><td>1.930</td><td>0.942</td><td>0.507</td><td>0.049</td></tr>
+<tr><td>Step 17, seed 0</td><td>\(k = 2\)</td><td>250</td><td>1.094</td><td>0.950</td><td>0.476</td><td>0.040</td></tr>
+<tr><td>Step 17, seed 0</td><td>\(k = 4\)</td><td>150</td><td>1.913</td><td>0.960</td><td>0.603</td><td>0.031</td></tr>
+<tr><td>Step 17, seed 1</td><td>\(k = 4\)</td><td>150</td><td>1.760</td><td>0.956</td><td>0.643</td><td>0.035</td></tr>
+<tr><td>Step 17, seed 1</td><td>\(k = 4\)</td><td>250</td><td>1.804</td><td>0.956</td><td>0.644</td><td>0.035</td></tr>
+</table></div>
+<p>The last column is the share of the whole squared \(B\) norm in layers 0 to 5, before the loop. The earlier runs all used data seed 1 and no clipping.</p>
+<p>The middle share \(M\) is 0.467 at step 150 and 0.475 at step 250. That is the \(k = 2\) adapter's 0.476, and 0.128 to 0.177 below the converged \(k = 4\) adapters, more than twice the rerun noise of 0.056 from Step 17. The two earlier mixed runs agree, at 0.507 and 0.513. They sit 0.031 to 0.046 above this run, which is inside the rerun noise.</p>
+<p>This bears on the shift of Step 17, where converged \(k = 4\) adapters hold more of their looped weight in layers 10 to 13. Step 17 could not say why, because the \(k = 2\) adapter stopped growing at a much smaller size. The mixed adapter is the size of the \(k = 4\) adapters, with \(\|B\|_F\) of 1.79 to 1.87 against 1.76 to 1.91, and it answers four-hop prompts correctly. Yet its \(M\) is that of the \(k = 2\) adapter. So reaching that size and being able to take four hops are not enough to produce the shift. It goes with training on \(k = 4\) alone, where the adapter learns one fixed count. This does not show that hop count causes the shift. The mixed adapter learned a different thing, a count read from the prompt, and its weight is spread unusually, as the next part shows. So it is not a clean size-matched control, and it is one run.</p>
+
+<h3>Its looped share fell, for a reason this run cannot identify</h3>
+<p>The looped share \(S\) is 0.832 at step 150 and 0.844 at step 250. Every earlier adapter in the table has 0.942 to 0.960. The gap to the two earlier mixed runs is 0.098 to 0.118, about ten times the largest gap in \(S\) between seeds (0.011) or between reruns (0.008). The missing share sits in layers 0 to 5. They hold 0.145 to 0.157 of the squared norm here, against 0.031 to 0.049 in every other adapter, and their per-layer norms are 0.21 to 0.34 against 0.13 to 0.22 in the Step 13 mixed run. Every module type shows it. By module, the looped share at step 150 is 0.70 to 0.88, against 0.91 to 0.97 in that run.</p>
+<p>Two things set this run apart from the earlier mixed runs, and it cannot separate them. The data seed is new, so it saw different training examples. And clipping was on, though it acted only on step 1, where it scaled the update by 0.76. A smaller first step does not obviously move weight between layers, but no run tests it. The low \(S\) could also be a rare outcome of training noise. The lost one-hop skills and the extra weight before the loop appear together here, and one run cannot say whether they are linked. A second LoRA seed or data seed, and an export after step 1, would separate these.</p>
+<p class="note">What this does not show. It is one run, and the error modes come from one state and one example seed. The 30-example sets put \(k = 4\) between 0.93 and 1.00 over steps 150 to 250, so another state could differ slightly. The probe reads only the output, so it does not show where in the network the hop count is read.</p>
+<p class="take">Takeaway. Trained on \(k = 2, 3, 4\) together, the adapter reads \(k\) from the prompt for those three counts and answers the nearest trained count outside them. At the size of the \(k = 4\) adapters it has the middle share of the \(k = 2\) adapter, so in this one run the mid-loop shift of Step 17 goes with training on four hops alone, not with adapter size or with taking four hops. Its looped share fell to 0.83 to 0.84 for a reason this run cannot identify.</p>
+
 <h2>Where the three hypotheses stand</h2>
 <p>The project set out three hypotheses. Each now has a first answer.</p>
 <div class="scroll"><table>
 <tr><th>Hypothesis</th><th>Status</th><th>Why</th></tr>
 <tr><td><b>H1.</b> A weight change of fixed size moves the output more in a looped layer than in an ordinary one, by a factor between 1 and 3 that reflects how open the gates are (Step 8).</td><td>Suggested</td><td>Looped-layer gradients are about two times what a depth trend predicts (Step 9), far above the 8% noise between identical gradient computations (Step 18). A gradient measures loss sensitivity. Output sensitivity needs an edited adapter uploaded, and uploads are disabled, so it cannot be measured.</td></tr>
 <tr><td><b>H2.</b> The looped layers set the largest stable learning rate.</td><td>Open, untestable here</td><td>The edge tracks total first-update size across module groups (Step 16). Tinker has no per-layer switch, and both groups put about 0.92 of their update in the loop.</td></tr>
-<tr><td><b>H3.</b> More hops put a larger share of adapter weight in the loop, beyond the reverse control.</td><td>Fails as stated</td><td>\(S\) does not change with hop count beyond seed noise. A narrower shift toward layers 10 to 13 survives on two seeds (Step 15) and holds at convergence (Step 17). Its cause is not isolated, because no two trained adapters of the same size exist to compare.</td></tr>
+<tr><td><b>H3.</b> More hops put a larger share of adapter weight in the loop, beyond the reverse control.</td><td>Fails as stated</td><td>\(S\) does not change with hop count beyond seed noise. A narrower shift toward layers 10 to 13 survives on two seeds (Step 15) and holds at convergence (Step 17). An adapter trained on the \(k = 2, 3, 4\) mix reaches the size of the \(k = 4\) adapters and takes four hops when asked, yet keeps the \(k = 2\) middle share (Step 23). So size alone does not produce the shift, but its cause is still not isolated, on one mixed run.</td></tr>
 </table></div>
 
 <h2>What comes next</h2>
 <p>Two practical limits shape the plan. Edited adapters cannot be uploaded, so the perturbation test from Step 8 is cancelled. And training clients must run one at a time. In one probe, a client left open made the next one stall for over 15 minutes with the message "concurrent training clients rate limit hit". With each client closed first, later clients started in 89 to 162 seconds. Sampling showed no such limit, with runs of 433 and 213 requests and no throttling.</p>
-<p>The runs planned in the last update are done. The 250-step runs and the replay of the collapse are in Step 17, the noise checks are in Step 18 and the repeated replay is in Step 19. Steps 20 and 21 followed up on the spiking batch and on whether sharing a weight costs precision, and Step 22 on whether the model tends to stop a hop early. Four items remain.</p>
+<p>The runs planned in the last update are done. The 250-step runs and the replay of the collapse are in Step 17, the noise checks are in Step 18 and the repeated replay is in Step 19. Steps 20 and 21 followed up on the spiking batch and on whether sharing a weight costs precision, Step 22 on whether the model tends to stop a hop early, and Step 23 on what a mixed adapter does at each hop count. Four items remain.</p>
 <ol>
   <li><b>New rules for later runs.</b> The service does not repeat a run, so a difference will count only if it is larger than the spread between reruns with identical seeds, not only between seeds. Runs longer than 150 steps in SGD mode will clip the gradient, and exports after a loss above 2 are left out. A gradient difference under about 10% from a single readout is not interpreted.</li>
   <li><b>Dimuon's step rule.</b> Still unknown beyond step one.</li>
-  <li><b>Checks left open by Steps 20 to 22.</b> Score the hard examples at the weights each replay actually had at step 185, not at step 150, to see whether the same example spikes. Measure the cancellation ratio \(r\) from the per-pass gradient terms of a local copy of a looped block, since Tinker does not expose them. And repeat the error-mode probe on other \(k = 4\) states and on the adapters trained on the \(k = 2, 3, 4\) mix.</li>
+  <li><b>Checks left open by Steps 20 to 23.</b> Score the hard examples at the weights each replay actually had at step 185, not at step 150, to see whether the same example spikes. Measure the cancellation ratio \(r\) from the per-pass gradient terms of a local copy of a looped block, since Tinker does not expose them. Repeat the error-mode probe on other \(k = 4\) states. And repeat the mixed run of Step 23 with a second LoRA seed or data seed, with an export after step 1, to find out whether its low looped share comes from the new data seed, from the clipped first step or from training noise.</li>
   <li><b>Out of reach on this account.</b> Anything that needs per-layer control or uploads. That includes a direct test of H2, which needs looped and ordinary layers trained separately, and the output-sensitivity test of H1, which needs edited adapters uploaded.</li>
 </ol>
 
@@ -1873,6 +2004,7 @@ $$r = D_K(\phi) = \left\lvert \frac{\sin(K\phi/2)}{K \sin(\phi/2)} \right\rvert,
 <p>The step-185 spikes come from one example. Scored at the step-150 weights, it has a loss of 8.627 and carries 0.89 of its batch's loss, and the model puts log-probability \(-0.006\) on the letter after three arrows where four were asked. Without it the batch mean falls from 0.302 to 0.034. Over the 3200 examples of steps 151 to 250 the top 1% carry 0.63 of the loss, and in all 32 the strongest wrong letter is the three-arrow one. An example's loss does not depend on its batch-mates, and none of 14 simple descriptors of the puzzle predicts which examples are hard. All of this is at the step-150 weights, not at the weights each replay had at step 185.</p>
 <p>A linear toy asks whether sharing a weight costs precision. A shared weight's gradient sums one term per pass, and its relative error is about the per-term error divided by the cancellation ratio \(r\) of that sum. Generic loops kept \(r\) between 0.39 and 1, with bfloat16 errors 0.92 to 1.38 times those of an unshared stack. Only loops built to cancel reached small \(r\), and there the error grew as \(1/r\). Noise injected into the backward pass grew toward the input as \(0.47\,\sigma\sqrt{m}\), where \(\sigma\) is the noise per operation and \(m\) the number of backward products crossed, with the loop where its depth puts it. The toy implies little for the real model, and \(r\) cannot be measured on Tinker.</p>
 <p>Training on one hop count fixes the number of hops. On 300 fresh examples for each \(k\) from 1 to 6, the \(k = 4\) adapter answers \(T^4(x)\) for every \(k \ge 3\), so all 286 of its errors at \(k = 5\) are one hop short and all 282 at \(k = 3\) are one hop long. On \(k = 4\) it is right on 299 of 300, and its runner-up is the three-hop letter in 0.81 of examples, against 0.04 for a uniform guess. The untuned model mostly stops after one or two hops, so one hop short leads its errors only at \(k = 2\), with 0.91. The spikes of Step 20 are the nearest competing answer of a fixed four-hop model, not evidence that the loop stops early. This rests on one trained state and one example seed.</p>
+<p>Training on several hop counts at once teaches the model to read \(k\), within limits. An adapter trained for 250 steps on a mix of \(k = 2, 3, 4\) is right on 200, 200 and 195 of 200 fresh examples at those counts. Outside them it clamps, answering \(T^2(x)\) for most \(k = 1\) prompts and \(T^4(x)\) at \(k = 5\) and 6, and unlike earlier mixed runs it lost \(k = 1\) and reverse lookup. Its middle share \(M\), 0.467 and 0.475, equals the \(k = 2\) adapter's and sits 0.128 to 0.177 below the converged \(k = 4\) adapters at about the same size, beyond the rerun noise of 0.056. On this one run, the mid-loop shift goes with training on four hops alone, not with adapter size or with taking four hops. Its looped share \(S\) is 0.832 to 0.844, against 0.942 to 0.960 for every earlier adapter compared, with the difference in layers 0 to 5. The new data seed and a clip that acted only on step 1 could each explain it, and one run cannot separate them.</p>
 
 <h2>Decisions so far</h2>
 <ul>
@@ -1928,6 +2060,8 @@ $$r = D_K(\phi) = \left\lvert \frac{\sin(K\phi/2)}{K \sin(\phi/2)} \right\rvert,
   <li><b>"High-loss examples are random mistakes."</b> In all 32 of the top 1% the model's strongest wrong letter is the one three arrows on, one short of the four asked (Step 20).</li>
   <li><b>"A shared weight's gradient is less precise because it adds up more terms."</b> In the toy it is as precise as the same terms kept separate, 0.92 to 1.38 times their error, unless the terms cancel (Step 21).</li>
   <li><b>"The model tends to stop one hop early."</b> The untuned model stops after one or two hops, and one hop short leads its errors only at \(k = 2\). The trained adapter takes four hops on every prompt from \(k = 3\) on, so its errors are one hop short at \(k = 5\) and one hop long at \(k = 3\) (Step 22).</li>
+  <li><b>"An adapter trained on several hop counts can do any hop count."</b> It reads \(k\) only inside the trained range. Trained on \(k = 2, 3, 4\), it answers \(T^4(x)\) at \(k = 5\) and 6 and mostly \(T^2(x)\) at \(k = 1\) (Step 23).</li>
+  <li><b>"\(k = 4\) adapters put more weight mid-loop because they are larger, or because they take four hops."</b> A mixed adapter of the same size that takes four hops when asked has the middle share of the \(k = 2\) adapter (Step 23). The shift goes with training on four hops alone, on one mixed run.</li>
   <li><b>"The model fails reverse lookup because it cannot find the answer."</b> Most of its errors are forward lookups. It does the familiar direction instead of the asked one.</li>
 </ul>
 
@@ -1935,7 +2069,7 @@ $$r = D_K(\phi) = \left\lvert \frac{\sin(K\phi/2)}{K \sin(\phi/2)} \right\rvert,
 <p>First, the limits of our own measurements.</p>
 <ul>
   <li><b>Loss, not output.</b> Every loop result so far is a gradient or a weight norm. A gradient is a first-order loss sensitivity. Activation sizes differ between layers, and the readout cannot say how open the cross-pass gates are.</li>
-  <li><b>Few seeds.</b> The single-condition \(k = 2\) and \(k = 4\) runs and the \(k = 2, 3, 4\) mix have two LoRA seeds each. Every other training result in Steps 11 to 16 comes from a single run. Repeated runs are not bit-identical (about 1% apart at step 2), and two seeds give only a rough measure of the noise.</li>
+  <li><b>Few seeds.</b> The single-condition \(k = 2\) and \(k = 4\) runs and the \(k = 2, 3, 4\) mix have two LoRA seeds each, and the mix has a third run with a new data seed in Step 23. Every other training result in Steps 11 to 16 comes from a single run. Repeated runs are not bit-identical (about 1% apart at step 2), and two seeds give only a rough measure of the noise.</li>
   <li><b>Rerun noise.</b> The service gives a different update for identical inputs from the second step on, so two runs with the same seed are two samples, not one. At step 100, rerunning a \(k = 4\) setup moved \(M\) by up to 0.056, more than the seed gap of 0.039, though those reruns were at different points of learning. Two reruns are only a rough measure of this noise.</li>
   <li><b>How often a converged run collapses.</b> Each arm of the Step 17 replay is one run of 50 steps. Step 19 has four runs per arm, but from a regenerated state that was calmer to begin with, and zero collapses in four runs still allows a per-run chance up to 0.53 at 95% confidence. The original state could not be replayed again because it expired.</li>
   <li><b>No matched-size comparison.</b> The converged \(k = 4\) adapters are larger than the \(k = 2\) adapter (1.80 and 1.91 against 1.09), so the middle-third shift may follow size or training stage rather than hop count.</li>
@@ -1949,7 +2083,8 @@ $$r = D_K(\phi) = \left\lvert \frac{\sin(K\phi/2)}{K \sin(\phi/2)} \right\rvert,
   <li><b>Source of the gradient noise.</b> We know where the noise appears and how large it is, not what causes it. It was measured on one pair of clients at a fresh start, and whether the optimizer step adds noise of its own is untested.</li>
   <li><b>Per-example losses at one set of weights.</b> Step 20 scores every example at the step-150 weights. The replays reached step 185 with different weights and logged only batch means, so which example spiked there was not measured.</li>
   <li><b>What makes an example hard.</b> None of the 14 descriptors tried in Step 20 explains it. The model may respond to features not tried, such as token-level patterns or the order of particular lines.</li>
-  <li><b>Error modes from one state.</b> Step 22 probes one trained state, from one seed and one run at step 150, on one example seed, and leaves out the 2.7 to 5.3% of examples where \(T^{k+1}(x) = x\). It reads only the output, so it cannot say where in the model the hops happen.</li>
+  <li><b>Error modes from one state.</b> Step 22 probes one trained state, from one seed and one run at step 150, on one example seed, and leaves out the 2.7 to 5.3% of examples where \(T^{k+1}(x) = x\). It reads only the output, so it cannot say where in the model the hops happen. Step 23 adds one mixed-run state at step 250, with one example seed.</li>
+  <li><b>Why the mixed run's looped share fell.</b> The Step 23 run differs from the earlier mixed runs in data seed and in a clip that acted only on step 1. No run separates the two, or rules out training noise, and no export exists from right after step 1.</li>
   <li><b>A linear toy for precision.</b> Step 21's model is linear, normal and 16-dimensional, with no residual connections, nonlinearities, attention, gated message or LoRA factors. The real loop's cancellation ratio is unmeasured.</li>
   <li><b>Conditioning of the experts.</b> Singular values were stored only for the attention adapters, so the effective rank of the expert and output-layer adapters, which hold most of the parameters, is unknown.</li>
   <li><b>Experts.</b> Expert gradients come only from the experts a token was routed to. Three passes may reach more experts, which the saved norms cannot test.</li>
@@ -1980,6 +2115,7 @@ $$r = D_K(\phi) = \left\lvert \frac{\sin(K\phi/2)}{K \sin(\phi/2)} \right\rvert,
   <li>Script <code>21_batch185_probe.py</code> for Step 20. Note 19 describes it. The numbers come from <code>artifacts/batch185/tables.json</code>, and the per-example losses of the chart from <code>artifacts/batch185/order_checks.json</code>.</li>
   <li>Script <code>22_toy_precision.py</code> for Step 21. Note 20 describes it. The numbers come from <code>precision.json</code>, <code>cancellation.json</code>, <code>noise.json</code>, <code>worked.json</code> and <code>mpmath_check.json</code> in <code>artifacts/toy_precision/</code>.</li>
   <li>Script <code>23_error_modes.py</code> for Step 22. Note 21 describes it. The numbers and the chart come from <code>artifacts/error_modes/tables.json</code>, and the check of the trained state from <code>regen_check.json</code> in the same folder.</li>
+  <li>Script <code>24_mixed_k.py</code> for Step 23. Note 22 describes it. The numbers and the chart come from <code>artifacts/mixed_k/tables.json</code>, and the train log, evaluations and adapter statistics from <code>artifacts/mixed_k/mixk_s0_d24/</code>.</li>
   <li>Hu et al. (2021), LoRA. Kingma and Ba (2015), Adam. Jordan (2024), Muon blog post. Cohen et al. (2021), edge of stability. Dehghani et al. (2019), Universal Transformers. Bai, Kolter and Koltun (2019), deep equilibrium models. Hayou, Ghosh and Yu (2024), LoRA+. These are cited from memory and were not re-read today.</li>
   <li>Simon et al., "There Will Be a Scientific Theory of Deep Learning" (arXiv 2604.21691). This framing paper was summarised in an earlier session and has not been re-read.</li>
 </ul>
@@ -2008,7 +2144,7 @@ $$r = D_K(\phi) = \left\lvert \frac{\sin(K\phi/2)}{K \sin(\phi/2)} \right\rvert,
 <tr><td>\(M\)</td><td>Middle share, the fraction of the looped squared norm in layers 10 to 13</td></tr>
 <tr><td>\(\Delta_{\text{task}},\ \Delta_{\text{seed}}\)</td><td>Step 15. The \(k = 4\) adapter minus the \(k = 2\) adapter on one seed, and seed 1 minus seed 0 on one task</td></tr>
 <tr><td>\(\|\Delta B_1\|_F\)</td><td>Frobenius norm of the first update to \(B\) over all 24 layers</td></tr>
-<tr><td>H1, H2, H3</td><td>The project's three hypotheses, listed in the section after Step 22</td></tr>
+<tr><td>H1, H2, H3</td><td>The project's three hypotheses, listed in the section after Step 23</td></tr>
 <tr><td>\(h_k\)</td><td>Output of pass \(k\) through the looped layers</td></tr>
 <tr><td>\(\eta\)</td><td>Learning rate</td></tr>
 <tr><td>\(\lambda\)</td><td>Curvature of the loss. Its largest value is the sharpness</td></tr>
@@ -2022,7 +2158,7 @@ $$r = D_K(\phi) = \left\lvert \frac{\sin(K\phi/2)}{K \sin(\phi/2)} \right\rvert,
 <tr><td>\(\sigma,\ m\)</td><td>Step 21. Size of the injected noise, and the number of backward matrix products between the output error and a layer</td></tr>
 <tr><td>\(j\)</td><td>Step 22. Hop index of a letter on the path, the letter \(T^j(x)\)</td></tr>
 </table></div>
-<p class="try">Colours in the training charts. <span style="color:var(--c-adamw);font-weight:600">AdamW</span>, <span style="color:var(--c-dimuon);font-weight:600">Dimuon</span> and <span style="color:var(--c-sgd);font-weight:600">SGD mode</span> keep one colour each. The orange shaded band is always the looped block. In Step 16, green is a run that learned and amber a run that collapsed. In Step 17, grey is the \(k = 2\) run. In Step 19, the grey band marks step 185. In Step 21, orange is the shared gradient and blue the same terms kept separate, as for looped and ordinary layers elsewhere. In Step 22, grey is the untuned model and teal the trained adapter, which was trained in SGD mode.</p>
+<p class="try">Colours in the training charts. <span style="color:var(--c-adamw);font-weight:600">AdamW</span>, <span style="color:var(--c-dimuon);font-weight:600">Dimuon</span> and <span style="color:var(--c-sgd);font-weight:600">SGD mode</span> keep one colour each. The orange shaded band is always the looped block. In Step 16, green is a run that learned and amber a run that collapsed. In Step 17, grey is the \(k = 2\) run. In Step 19, the grey band marks step 185. In Step 21, orange is the shared gradient and blue the same terms kept separate, as for looped and ordinary layers elsewhere. In Step 22, grey is the untuned model and teal the trained adapter, which was trained in SGD mode. Step 23 uses the same teal for the mixed adapter, also trained in SGD mode.</p>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>

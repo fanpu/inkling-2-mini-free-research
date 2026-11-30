@@ -28,7 +28,7 @@ Accuracy on the fixed eval sets (30 per condition).
 
 The run reached high accuracy on all three trained $k$ by step 150 and kept it to 250. Batch loss first fell below 1 at step 25. Over steps 151 to 250 it exceeded 0.1 on 5 steps, with a maximum of 0.529 at step 234, and never came near the loss-above-2 exclusion of D-029 after convergence (the only steps above 2 are steps 1 to 11). The median batch loss over steps 201 to 250 is 0.0002, 0.0005 and 0.014 for the $k = 2$, 3 and 4 parts of the batch. No API errors or SDK warnings were logged.
 
-Unlike the earlier mixed runs, this adapter lost the untrained one-hop skills. At step 250 it scores 0.27 on $k = 1$ and 0.17 on reverse, where it answers the forward image in 0.60. The pilot mix of note 10 (data seed 1, no clipping) kept 0.97 and 1.00 at step 150, and the seed-1 mix of note 12 kept 0.97 and 0.93 at step 100.
+Unlike the earlier mixed runs, this adapter lost the untrained one-hop skills. At step 250 it scores 0.27 on $k = 1$ and 0.17 on reverse, where it answers the forward image in 0.60. The pilot mix of note 10 (data seed 1, no clipping) kept 0.90 and 1.00 at step 150, and the seed-1 mix of note 12 kept 0.97 and 0.93 at step 100.
 
 ## Error modes
 
