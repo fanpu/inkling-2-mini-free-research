@@ -67,7 +67,7 @@ Details and sources are in the notes. Each line here has been checked by a scrip
 2. **Late instability in SGD mode.** Note 14 has one run per arm. Repeat the exact, clip and half-rate arms from the regenerated step-150 state as a self-contained set, since the original state expired. Use gradient clipping in any SGD-mode run past 150 steps (D-029).
 3. **Numerical probes.** Sampler jitter (note 16) and adapter conditioning (note 15) are done. The training noise is located in the backward pass (note 17). Open: its mechanism, and precision in the toy model.
 4. **Dimuon step rule.** Still unknown beyond step one.
-5. **Orientation page.** Current through Step 17 (250-step runs and the collapse replay).
+5. **Orientation page.** Current through Step 18 (numerical noise).
 
 ## Files
 

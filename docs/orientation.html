@@ -67,8 +67,8 @@ math { font-size: 1.05em; } math[display="block"] { margin: 0.3rem 0; overflow-x
 <p class="lede">Inkling 2 Mini runs its middle 12 layers three times per token, reusing the same weights each time. We want to know how that reuse changes training when we fine-tune the model. This page teaches the ideas from scratch, then reports what we have measured and decided so far.</p>
 
 <div class="panel status">
-  <div><b>Where we are.</b> The feasibility probes are done, and so are three training pilots, two controls, runs that train on one hop count at a time with a second random seed, probes of what sets the stability edge, 250-step runs and a replay of a late collapse. Each of our three hypotheses now has a first answer, summed up in the section after Step 17.</div>
-  <div><b>Main findings so far.</b> The gradient is about two times larger in the looped layers once a steady trend with depth is removed (Step 9), and at the start 0.95 of it sits in the loop whatever the task depth (Step 10). All three optimizers learn the task. AdamW and Dimuon spread the trained adapter evenly over the layers and make the model take 2 to 4 hops on every prompt (Step 11). SGD mode keeps the gradient's shape, with 0.95 of the adapter in the loop, and keeps one-hop lookups, but in short probes it collapses above an effective rate between \(5 \times 10^{-4}\) and \(8.7 \times 10^{-4}\) (Step 13). A low-rate AdamW control is still nearly flat (Step 14). Adapters trained on four hops and on two hops have the same looped share to within the noise between seeds, though the four-hop ones put more weight in the middle of the loop (Step 15). The stability edge tracks the total size of the first update, which cannot tell whether the loop sets it (Step 16). Run to convergence, the four-hop adapters hold 0.128 to 0.168 more of their looped weight mid-loop, though no matched-size comparison can say why. One of them collapsed at step 184 at our working rate, and the training service does not repeat a run exactly (Step 17). Step 15 rests on two seeds and most other results on one run per setting, so these suggest rather than establish.</div>
+  <div><b>Where we are.</b> The feasibility probes are done, and so are three training pilots, two controls, runs that train on one hop count at a time with a second random seed, probes of what sets the stability edge, 250-step runs, a replay of a late collapse and a search for where the service's numerical noise comes from. Each of our three hypotheses now has a first answer, summed up in the section after Step 18.</div>
+  <div><b>Main findings so far.</b> The gradient is about two times larger in the looped layers once a steady trend with depth is removed (Step 9), and at the start 0.95 of it sits in the loop whatever the task depth (Step 10). All three optimizers learn the task. AdamW and Dimuon spread the trained adapter evenly over the layers and make the model take 2 to 4 hops on every prompt (Step 11). SGD mode keeps the gradient's shape, with 0.95 of the adapter in the loop, and keeps one-hop lookups, but in short probes it collapses above an effective rate between \(5 \times 10^{-4}\) and \(8.7 \times 10^{-4}\) (Step 13). A low-rate AdamW control is still nearly flat (Step 14). Adapters trained on four hops and on two hops have the same looped share to within the noise between seeds, though the four-hop ones put more weight in the middle of the loop (Step 15). The stability edge tracks the total size of the first update, which cannot tell whether the loop sets it (Step 16). Run to convergence, the four-hop adapters hold 0.128 to 0.168 more of their looped weight mid-loop, though no matched-size comparison can say why. One of them collapsed at step 184 at our working rate, and the training service does not repeat a run exactly (Step 17). The forward pass and loss repeat bit for bit, but two gradient computations on the same batch differ by 7.9%, growing toward the input and no larger in the loop than its depth predicts (Step 18). Step 15 rests on two seeds and most other results on one run per setting, so these suggest rather than establish.</div>
   <div><b>Correction from the review.</b> The model's three passes are not simply chained. Each pass restarts from the same input and receives a gated message from the previous pass. Step 6 explains this and Step 8 gives the revised prediction.</div>
   <div><b>Blocked.</b> Uploading an edited adapter is disabled on this account, so the planned perturbation test is cancelled. Training clients also have to run one at a time. Every run uses the free model.</div>
 </div>
@@ -97,6 +97,7 @@ math { font-size: 1.05em; } math[display="block"] { margin: 0.3rem 0; overflow-x
   <li>Does a deeper task move weight into the loop?</li>
   <li>What sets the stability edge?</li>
   <li>Running longer, the shift holds and one run collapses.</li>
+  <li>Where the noise comes from.</li>
 </ol>
 <p>After the steps come where the three hypotheses stand, what we will do next, a summary, decisions, common misconceptions and blind spots.</p>
 
@@ -293,7 +294,7 @@ $$|g| = \frac{\epsilon\,\rho}{1 - \rho}.$$
   <li><b>Two settings of \(\epsilon\).</b> Readouts at \(\epsilon = 1000\) and \(\epsilon = 10^4\) differ by 7.6%. Readouts at \(\epsilon = 1\) and \(\epsilon = 1000\) differ by 8.1%. With the linear shortcut that second gap would be 88%.</li>
   <li><b>Repeats.</b> Each setting ran on a fresh training client. The gradient norm of each weight matrix agreed across clients to within about 6%, with ratios from 0.937 to 1.039.</li>
 </ul>
-<p>So the readout recovers gradients to within about 8%. That is small next to the differences between layers below.</p>
+<p>So the readout recovers gradients to within about 8%. That is small next to the differences between layers below. Step 18 finds that two identical gradient computations on this service differ by about this much, so the 6 to 8% may be service noise rather than readout error.</p>
 
 <h3>The gradient by layer</h3>
 <p>We ran the readout on three small batches of 8 short pointer-chasing chats each, all with the same random \(A\) matrices. For each layer \(\ell\) and each weight type we take \(G_\ell\), the Frobenius norm of the gradient on \(B\). The chart shows three of the nine weight types that carry adapters. Two are attention matrices, the output matrix (wo_ud) and the key matrix (wk_dv). The third, w3, is one of the expert matrices.</p>
@@ -922,7 +923,7 @@ $$\Delta\theta \approx -\frac{\eta}{\epsilon}\,\hat m.$$
 
 <h2><span class="step">Step 15</span>Does a deeper task move weight into the loop?</h2>
 <p>Steps 11 to 14 trained every adapter on a mix of \(k = 2, 3, 4\). One adapter then serves all three depths, so it cannot show whether depth changes where weight lands. This step trains one adapter per task and compares them.</p>
-<p>The question is our third hypothesis, H3 for short. It says that as the hop count rises, a larger share of adapter weight lands in the looped layers, more than the reverse-lookup control produces. The reverse control is hard but needs only one lookup. The section after Step 17 lists all three hypotheses.</p>
+<p>The question is our third hypothesis, H3 for short. It says that as the hop count rises, a larger share of adapter weight lands in the looped layers, more than the reverse-lookup control produces. The reverse control is hard but needs only one lookup. The section after Step 18 lists all three hypotheses.</p>
 <p>Every run uses SGD mode from Step 12 at \(\eta_{\text{eff}} = 2.9 \times 10^{-4}\), rank 8, batches of 32 and no weight decay. Each trains for exactly 100 steps with early stopping off, so the adapters are compared after equal training. One adapter trains on \(k = 2\) only, one on \(k = 4\) only and one on reverse lookup only.</p>
 <p>The \(k = 2\) and \(k = 4\) adapters were each trained twice, with LoRA seeds 0 and 1. The <em>LoRA seed</em> is the random seed that draws the starting \(A\) matrices. The training data are the same for both seeds. The reverse adapter has seed 0 only.</p>
 
@@ -1293,20 +1294,131 @@ $$\|\Delta B_1\|_F \le 1.29 \;\Rightarrow\; \text{learned}, \qquad \|\Delta B_1\
 <p>So the collapse scaled up the profile that was already there in layers 0 to 17. <b>Example.</b> Layers 11 and 12 held 0.21 and 0.25 of the squared norm at step 150, and they received 0.26 and 0.29 of the squared norm the collapse added. Because layers 18 to 23 barely grew, \(M\) still rose from 0.603 to 0.650, which is why the chart above draws those exports hollow. The replays A and D, which also went above loss 2, grew in the same shape. Their per-layer growth profiles have cosine similarity 0.989 and 0.975 with the original's.</p>
 <p class="take">Takeaway. At convergence a \(k = 4\) adapter puts 0.128 to 0.168 more of its looped weight in layers 10 to 13 than a \(k = 2\) adapter, more than three times the seed gap, but no matched-size comparison exists, so the cause is not isolated. At the working rate a converged run can still collapse, the training service does not repeat a run, and one run per replay arm cannot show that clipping prevents it.</p>
 
+<h2><span class="step">Step 18</span>Where the noise comes from</h2>
+<p>Step 17 left a question. Replays from one saved state match the original loss at the first step and differ from the second step on. Why do identical replays diverge? Here we look for the part of the service that gives different results for identical inputs, and we measure how large the difference is. We also check whether the looped adapters are closer to rank one than the others, since a \(B\) close to rank one puts its whole update along one direction, and three passes could amplify that direction.</p>
+
+<h3>The forward pass is exact</h3>
+<p>First the sampler, the service that scores text with the model. We sent 2880 sampling requests to the untuned model. They cover hop counts \(k = 1, 2, 3, 4, 6\) and the reverse lookup, with 20 prompts per condition in each of three ways of sending them, and every prompt sent 8 times. Every repeat returned the same log-probabilities bit for bit. The spread across repeats is exactly 0 at every hop count, so there is no forward-pass noise that could grow with depth.</p>
+<p>Some of those calls missed the prefix cache, the server's store of already computed early tokens, and had to compute the whole prompt. They returned the same values as the calls that hit the cache.</p>
+<p>Then the training service. The step-150 state of the run that collapsed in Step 17 had been saved for 24 hours only and had expired. So we retrained the same setup for 150 steps and saved a new state. Training does not repeat, so this is a new state and not the old one. From it, one client computed the loss on a batch of 32 examples 8 times, then 8 more times together with a backward pass. All 16 calls returned the same log-probabilities at all 5536 scored positions, bit for bit. Four fresh loads of the state also agreed bit for bit before any update.</p>
+
+<h3>The gradient is not</h3>
+<p>Now take one update. Each of the four fresh loads computed the gradient on one batch, took one SGD-mode step with the settings of Step 17, and then computed the loss on a second fixed batch. Before the step, all four gave the same loss on that batch. After it they disagreed.</p>
+<div class="scroll"><table>
+<tr><th>Reload</th><th>Loss on the second batch after the step</th><th>Difference from reload 0</th></tr>
+<tr><td>0</td><td>0.004872</td><td>0</td></tr>
+<tr><td>1</td><td>0.005326</td><td>9.3%</td></tr>
+<tr><td>2</td><td>0.007564</td><td>55%</td></tr>
+<tr><td>3</td><td>0.008464</td><td>74%</td></tr>
+</table></div>
+<p>The spread is large next to the update itself. On average the step raised the loss by about 0.0019, and the four values span 0.0036, nearly twice that. A difference in only the last digits of the update would be expected to move the loss far less than the update does.</p>
+<p>To see the gradient directly, we used the readout of Step 9 on two fresh clients with the same seed and the same batch. The two returned the same loss bit for bit and identical \(A\) matrices. At a fresh start \(B = 0\), so \(A\) receives no gradient and only \(B\) can show a difference. The two \(B\) readouts differ by 7.9% in relative Frobenius norm. That is the size of their difference divided by the size of the first, \(\|B_1 - B_2\|_F / \|B_1\|_F\), where \(B_1\) and \(B_2\) are the two readouts. Of the 60.8 million entries of \(B\), 1.27 million changed sign, which is 2.1%.</p>
+
+<h3>The noise grows toward the input, and the loop is not special</h3>
+<p>Split the 7.9% by layer and a clear pattern appears.</p>
+<div class="panel">
+  <p class="try">Read the chart. Each point is one layer, the relative difference between the two \(B\) readouts. Blue points are ordinary layers and orange points are looped layers. The dashed line near the bottom is the bfloat16 machine epsilon. Follow the line from layer 23 back to layer 0.</p>
+<svg viewBox="0 0 660 300" role="img" aria-label="Relative difference between two identical B-gradient readouts by layer. It is about 10 to 12 percent in layers 0 to 5, 6 to 9 percent in the looped layers 6 to 17, 6 percent at layer 18, 3 percent at layer 19 and exactly zero in layers 20 to 23">
+<rect x="202.0" y="40" width="292.0" height="210" style="fill:var(--loop)" opacity="0.10"/>
+<text x="348.0" y="58" text-anchor="middle" style="fill:var(--loop);font-weight:600">looped block, run 3 times</text>
+<rect x="56" y="40" width="584" height="210" fill="none" stroke="var(--line)"/>
+<line x1="56" x2="640" y1="250.0" y2="250.0" stroke="var(--line)" stroke-dasharray="2 4"/><text x="48" y="254.0" text-anchor="end">0%</text>
+<line x1="56" x2="640" y1="197.5" y2="197.5" stroke="var(--line)" stroke-dasharray="2 4"/><text x="48" y="201.5" text-anchor="end">3%</text>
+<line x1="56" x2="640" y1="145.0" y2="145.0" stroke="var(--line)" stroke-dasharray="2 4"/><text x="48" y="149.0" text-anchor="end">6%</text>
+<line x1="56" x2="640" y1="92.5" y2="92.5" stroke="var(--line)" stroke-dasharray="2 4"/><text x="48" y="96.5" text-anchor="end">9%</text>
+<line x1="56" x2="640" y1="40.0" y2="40.0" stroke="var(--line)" stroke-dasharray="2 4"/><text x="48" y="44.0" text-anchor="end">12%</text>
+<text x="68.2" y="268" text-anchor="middle">0</text>
+<text x="189.9" y="268" text-anchor="middle">5</text>
+<text x="214.2" y="268" text-anchor="middle">6</text>
+<text x="335.9" y="268" text-anchor="middle">11</text>
+<text x="481.9" y="268" text-anchor="middle">17</text>
+<text x="506.2" y="268" text-anchor="middle">18</text>
+<text x="627.9" y="268" text-anchor="middle">23</text>
+<text x="348.0" y="292" text-anchor="middle">layer</text>
+<text transform="translate(14 145) rotate(-90)" text-anchor="middle">relative difference of B</text>
+<line x1="56" x2="640" y1="236.3" y2="236.3" stroke="var(--muted)" stroke-dasharray="3 4"/>
+<text x="62" y="230.3">bfloat16 epsilon, 0.78%</text>
+<line x1="68.2" y1="45.2" x2="92.5" y2="66.7" stroke="var(--plain)" stroke-width="2.5" stroke-linecap="round"/>
+<line x1="92.5" y1="66.7" x2="116.9" y2="56.6" stroke="var(--plain)" stroke-width="2.5" stroke-linecap="round"/>
+<line x1="116.9" y1="56.6" x2="141.2" y2="50.2" stroke="var(--plain)" stroke-width="2.5" stroke-linecap="round"/>
+<line x1="141.2" y1="50.2" x2="165.5" y2="43.8" stroke="var(--plain)" stroke-width="2.5" stroke-linecap="round"/>
+<line x1="165.5" y1="43.8" x2="189.9" y2="70.3" stroke="var(--plain)" stroke-width="2.5" stroke-linecap="round"/>
+<line x1="189.9" y1="70.3" x2="214.2" y2="123.7" stroke="var(--muted)" stroke-width="2.5" stroke-linecap="round"/>
+<line x1="214.2" y1="123.7" x2="238.5" y2="108.9" stroke="var(--loop)" stroke-width="2.5" stroke-linecap="round"/>
+<line x1="238.5" y1="108.9" x2="262.9" y2="84.9" stroke="var(--loop)" stroke-width="2.5" stroke-linecap="round"/>
+<line x1="262.9" y1="84.9" x2="287.2" y2="96.2" stroke="var(--loop)" stroke-width="2.5" stroke-linecap="round"/>
+<line x1="287.2" y1="96.2" x2="311.5" y2="108.2" stroke="var(--loop)" stroke-width="2.5" stroke-linecap="round"/>
+<line x1="311.5" y1="108.2" x2="335.9" y2="109.1" stroke="var(--loop)" stroke-width="2.5" stroke-linecap="round"/>
+<line x1="335.9" y1="109.1" x2="360.2" y2="113.4" stroke="var(--loop)" stroke-width="2.5" stroke-linecap="round"/>
+<line x1="360.2" y1="113.4" x2="384.5" y2="121.7" stroke="var(--loop)" stroke-width="2.5" stroke-linecap="round"/>
+<line x1="384.5" y1="121.7" x2="408.9" y2="128.5" stroke="var(--loop)" stroke-width="2.5" stroke-linecap="round"/>
+<line x1="408.9" y1="128.5" x2="433.2" y2="126.6" stroke="var(--loop)" stroke-width="2.5" stroke-linecap="round"/>
+<line x1="433.2" y1="126.6" x2="457.5" y2="134.8" stroke="var(--loop)" stroke-width="2.5" stroke-linecap="round"/>
+<line x1="457.5" y1="134.8" x2="481.9" y2="137.6" stroke="var(--loop)" stroke-width="2.5" stroke-linecap="round"/>
+<line x1="481.9" y1="137.6" x2="506.2" y2="145.7" stroke="var(--muted)" stroke-width="2.5" stroke-linecap="round"/>
+<line x1="506.2" y1="145.7" x2="530.5" y2="198.9" stroke="var(--plain)" stroke-width="2.5" stroke-linecap="round"/>
+<line x1="530.5" y1="198.9" x2="554.9" y2="250.0" stroke="var(--plain)" stroke-width="2.5" stroke-linecap="round"/>
+<line x1="554.9" y1="250.0" x2="579.2" y2="250.0" stroke="var(--plain)" stroke-width="2.5" stroke-linecap="round"/>
+<line x1="579.2" y1="250.0" x2="603.5" y2="250.0" stroke="var(--plain)" stroke-width="2.5" stroke-linecap="round"/>
+<line x1="603.5" y1="250.0" x2="627.9" y2="250.0" stroke="var(--plain)" stroke-width="2.5" stroke-linecap="round"/>
+<circle cx="68.2" cy="45.2" r="3.5" fill="var(--plain)"/>
+<circle cx="92.5" cy="66.7" r="3.5" fill="var(--plain)"/>
+<circle cx="116.9" cy="56.6" r="3.5" fill="var(--plain)"/>
+<circle cx="141.2" cy="50.2" r="3.5" fill="var(--plain)"/>
+<circle cx="165.5" cy="43.8" r="3.5" fill="var(--plain)"/>
+<circle cx="189.9" cy="70.3" r="3.5" fill="var(--plain)"/>
+<circle cx="214.2" cy="123.7" r="3.5" fill="var(--loop)"/>
+<circle cx="238.5" cy="108.9" r="3.5" fill="var(--loop)"/>
+<circle cx="262.9" cy="84.9" r="3.5" fill="var(--loop)"/>
+<circle cx="287.2" cy="96.2" r="3.5" fill="var(--loop)"/>
+<circle cx="311.5" cy="108.2" r="3.5" fill="var(--loop)"/>
+<circle cx="335.9" cy="109.1" r="3.5" fill="var(--loop)"/>
+<circle cx="360.2" cy="113.4" r="3.5" fill="var(--loop)"/>
+<circle cx="384.5" cy="121.7" r="3.5" fill="var(--loop)"/>
+<circle cx="408.9" cy="128.5" r="3.5" fill="var(--loop)"/>
+<circle cx="433.2" cy="126.6" r="3.5" fill="var(--loop)"/>
+<circle cx="457.5" cy="134.8" r="3.5" fill="var(--loop)"/>
+<circle cx="481.9" cy="137.6" r="3.5" fill="var(--loop)"/>
+<circle cx="506.2" cy="145.7" r="3.5" fill="var(--plain)"/>
+<circle cx="530.5" cy="198.9" r="3.5" fill="var(--plain)"/>
+<circle cx="554.9" cy="250.0" r="3.5" fill="var(--plain)"/>
+<circle cx="579.2" cy="250.0" r="3.5" fill="var(--plain)"/>
+<circle cx="603.5" cy="250.0" r="3.5" fill="var(--plain)"/>
+<circle cx="627.9" cy="250.0" r="3.5" fill="var(--plain)"/>
+<text x="591.4" y="228.3" text-anchor="middle" style="fill:var(--fg);font-weight:600">exactly 0</text>
+</svg>
+  <p class="try">From <code>artifacts/train_determinism/tables.json</code>. Layers 20 to 23 are bit-identical between the two readouts, and so is the output layer's adapter.</p>
+</div>
+<p>The difference first appears at layer 19 (2.9%) and is 6.0% at layer 18. From there it grows toward the input. Per layer it is 6.4% to 9.4% in the loop and 10.3% to 11.8% in layers 0 to 5. Over whole blocks it is 2.2% in layers 18 to 23, 7.7% in the loop and 11.1% in layers 0 to 5. The backward pass runs from the output to the input, so the noise grows with the number of layers it has crossed. The loop sits between the other two blocks, where its depth puts it. It is not noisier than its position predicts. Attention and the expert matrices follow the same profile.</p>
+<p>A number format's machine epsilon is the gap between 1 and the next number it can store, so it sets the size of one rounding step. The 7.9% overall is about 10 times the bfloat16 epsilon, \(2^{-7} \approx 7.8 \times 10^{-3}\), and \(6.6 \times 10^5\) times the float32 epsilon, \(2^{-23} \approx 1.2 \times 10^{-7}\). So it is far above the rounding of one float32 operation, and of the order of rounding that builds up over many bfloat16 operations.</p>
+<p class="note">What this shows, and what it does not. It shows that on this service the loss repeats exactly and the gradient does not, and that the gradient noise is zero at the output end and grows toward the input. It does not show the mechanism. A sum whose order changes between runs would fit, but no such step was observed, and why layers 20 to 23 are exact is unknown. It rests on one pair of clients, so whether a third would sit at the same distance is untested. It used a fresh adapter with \(B = 0\), not a trained state. And the reload test cannot separate gradient noise from noise in the optimizer step.</p>
+
+<h3>Looped adapters are not closer to rank one</h3>
+<p>Take a \(B\) matrix of rank 8 with singular values \(\sigma_1 \ge \dots \ge \sigma_8\), and let \(p_i = \sigma_i^2 / \sum_j \sigma_j^2\) be the share of its squared norm in direction \(i\). Its <em>effective rank</em> is \(\exp\big(-\sum_{i=1}^{8} p_i \log p_i\big)\), which is 1 for a rank-one matrix and 8 when all eight directions carry equal weight.</p>
+<p>In the SGD-mode runs, the looped attention adapters have an effective rank of about 4.2, against about 4.3 in layers 0 to 5. The loop is usually a little lower, by at most about 0.5, and two seeds differ by about 0.3. Layers 18 to 23 are much closer to rank one, at about 2.5 in every run. The drop happens between layers 17 and 19, at the loop exit. Hop count shows no effect. At step 100 the loop's effective rank is 4.22 and 4.33 for the two \(k = 2\) seeds and 4.22 and 4.11 for the two \(k = 4\) seeds.</p>
+<p>The one clear change is the lasting collapse of Step 17. Between steps 150 and 200 the loop's mean effective rank fell from 4.50 to 3.86. Six replays from the same step-150 state ended between 4.51 and 4.64, including the two that went above loss 2 and recovered. At step 150 nothing marks the run that later collapsed. Adapters were saved only at steps 150 and 200, so whether the drop came before the collapse at step 184 or after it is unknown.</p>
+<p class="note">What this does not show. These numbers cover the attention adapters only. Singular values were never stored for the expert matrices or the output layer, which hold most of the adapter parameters. The AdamW and Dimuon pilots have none stored either.</p>
+
+<h3>What this changes for earlier steps</h3>
+<p>The gradient readout of Step 9 disagreed with itself by 6 to 8%, between two settings of \(\epsilon\) and across fresh clients. That is the size of the gradient noise measured here. So the disagreement may be noise from the service rather than error in the readout. This is a reading of two numbers side by side, not a test.</p>
+<p>From now on, a gradient difference under about 10% from a single readout is not interpreted, and any per-layer gradient comparison needs repeats. The main gradient result is not affected. In Step 9 the looped layers had about two times the gradient a depth trend predicts, a factor far above noise of 8%.</p>
+<p class="take">Takeaway. The model's forward pass and loss repeat bit for bit, and the gradient does not. Two identical gradient computations differ by 7.9%, the difference grows toward the input, and the loop is no noisier than its depth predicts. One update is enough to change the next loss by up to 74%, so identical replays part ways after their first step.</p>
+
 <h2>Where the three hypotheses stand</h2>
 <p>The project set out three hypotheses. Each now has a first answer.</p>
 <div class="scroll"><table>
 <tr><th>Hypothesis</th><th>Status</th><th>Why</th></tr>
-<tr><td><b>H1.</b> A weight change of fixed size moves the output more in a looped layer than in an ordinary one, by a factor between 1 and 3 that reflects how open the gates are (Step 8).</td><td>Suggested</td><td>Looped-layer gradients are about two times what a depth trend predicts (Step 9). A gradient measures loss sensitivity. Output sensitivity needs an edited adapter uploaded, and uploads are disabled, so it cannot be measured.</td></tr>
+<tr><td><b>H1.</b> A weight change of fixed size moves the output more in a looped layer than in an ordinary one, by a factor between 1 and 3 that reflects how open the gates are (Step 8).</td><td>Suggested</td><td>Looped-layer gradients are about two times what a depth trend predicts (Step 9), far above the 8% noise between identical gradient computations (Step 18). A gradient measures loss sensitivity. Output sensitivity needs an edited adapter uploaded, and uploads are disabled, so it cannot be measured.</td></tr>
 <tr><td><b>H2.</b> The looped layers set the largest stable learning rate.</td><td>Open, untestable here</td><td>The edge tracks total first-update size across module groups (Step 16). Tinker has no per-layer switch, and both groups put about 0.92 of their update in the loop.</td></tr>
 <tr><td><b>H3.</b> More hops put a larger share of adapter weight in the loop, beyond the reverse control.</td><td>Fails as stated</td><td>\(S\) does not change with hop count beyond seed noise. A narrower shift toward layers 10 to 13 survives on two seeds (Step 15) and holds at convergence (Step 17). Its cause is not isolated, because no two trained adapters of the same size exist to compare.</td></tr>
 </table></div>
 
 <h2>What comes next</h2>
 <p>Two practical limits shape the plan. Edited adapters cannot be uploaded, so the perturbation test from Step 8 is cancelled. And training clients must run one at a time. In one probe, a client left open made the next one stall for over 15 minutes with the message "concurrent training clients rate limit hit". With each client closed first, later clients started in 89 to 162 seconds. Sampling showed no such limit, with runs of 433 and 213 requests and no throttling.</p>
-<p>The runs planned in the last update are done. The 250-step runs and the replay of the collapse are in Step 17. Three items remain.</p>
+<p>The runs planned in the last update are done. The 250-step runs and the replay of the collapse are in Step 17, and the noise checks are in Step 18. Four items remain.</p>
 <ol>
-  <li><b>New rules for later runs.</b> The service does not repeat a run, so a difference will count only if it is larger than the spread between reruns with identical seeds, not only between seeds. Runs longer than 150 steps in SGD mode will clip the gradient, and exports after a loss above 2 are left out.</li>
+  <li><b>New rules for later runs.</b> The service does not repeat a run, so a difference will count only if it is larger than the spread between reruns with identical seeds, not only between seeds. Runs longer than 150 steps in SGD mode will clip the gradient, and exports after a loss above 2 are left out. A gradient difference under about 10% from a single readout is not interpreted.</li>
+  <li><b>Repeating the replay.</b> The saved step-150 state of Step 17 expired after 24 hours. The replay arms are being repeated from the regenerated state of Step 18, which is saved for 30 days.</li>
   <li><b>Dimuon's step rule.</b> Still unknown beyond step one.</li>
   <li><b>Out of reach on this account.</b> Anything that needs per-layer control or uploads. That includes a direct test of H2, which needs looped and ordinary layers trained separately, and the output-sensitivity test of H1, which needs edited adapters uploaded.</li>
 </ol>
@@ -1317,6 +1429,7 @@ $$\|\Delta B_1\|_F \le 1.29 \;\Rightarrow\; \text{learned}, \qquad \|\Delta B_1\
 <p>Training on two to four hops works with all three optimizers. AdamW and Dimuon end with adapters spread evenly over the layers, and they make the model take 2 to 4 hops on every prompt, so one-hop and reverse lookups break. Keeping \(\epsilon\) huge for every step turns AdamW into gradient descent with momentum. That SGD mode keeps the gradient's shape, with 0.95 of the adapter in the loop and a sharp drop after layer 17, and it keeps the one-hop skills. It also has a stability edge between effective rates \(5 \times 10^{-4}\) and \(8.7 \times 10^{-4}\), above which the model falls to a uniform guess. A low-rate AdamW run is still nearly flat, and switching off the output layer's adapter does not move the edge. Each of these is one run per setting, so they suggest rather than establish.</p>
 <p>Training one adapter per task answers the depth question. Adapters trained on \(k = 4\) and on \(k = 2\) put the same share of their weight in the loop, to within the spread between two seeds, so the third hypothesis fails as stated. On both seeds the \(k = 4\) adapter does put more of its looped weight in the middle third, layers 10 to 13. Each adapter learns a fixed hop count, and the SGD-mode result of Step 13 replicates on a second seed. The stability edge differs by module group, but measured by the size of the first update all groups fit one threshold, and a collapsing run is at first an evenly scaled copy of a learning run. Tinker cannot switch adapters by layer, so whether the loop sets the edge stays open.</p>
 <p>Running the single-task adapters for 250 steps makes the middle-of-loop shift larger. At convergence a \(k = 4\) adapter holds 0.128 to 0.168 more of its looped weight in layers 10 to 13 than the \(k = 2\) adapter, against a seed gap of 0.039. The \(k = 2\) adapter stops growing at a much smaller size, so hop count and amount of training cannot be told apart. One \(k = 4\) run collapsed at step 184 at the working rate, after it had learned the task. Replays from step 150 did not repeat the collapse at step 184, because the service gives a different update each time from the first step on. Runs at the full rate kept spiking, while clipped and half-rate runs spiked far less, one run each. The collapse grew the adapter by 2 to 3 times in layers 0 to 17 and left layers 18 to 23 nearly unchanged.</p>
+<p>The noise behind diverging replays is in the training update, not the forward pass. The forward pass and the loss repeat bit for bit, on the sampler and on the training service. Two gradient computations on the same batch differ by 7.9%, zero in the last layers and growing toward the input, with the loop no noisier than its depth predicts. One update from a saved state changes the next loss by up to 74%. The readout's 6 to 8% self-disagreement in Step 9 is the same size, so it may be service noise. The looped attention adapters are no closer to rank one than the first layers, and only the lasting collapse moved them toward rank one.</p>
 
 <h2>Decisions so far</h2>
 <ul>
@@ -1341,6 +1454,7 @@ $$\|\Delta B_1\|_F \le 1.29 \;\Rightarrow\; \text{learned}, \qquad \|\Delta B_1\
   <li><b>Second hypothesis recorded as untestable on the free tier.</b> The edge tracks the total size of the first update and shows no layer-specific growth (Step 16). Without per-layer adapter selection no available experiment separates looped from ordinary layers. The hypothesis stays open, not refuted.</li>
   <li><b>Middle-of-loop shift recorded as real but not explained.</b> Converged \(k = 4\) adapters hold 0.128 and 0.168 more of their looped weight in layers 10 to 13 than the \(k = 2\) adapter (Step 17). The \(k = 2\) adapter stops at \(\|B\|_F = 1.09\), so no two trained adapters of the same size exist. The claim is only that \(k = 4\) training ends with more weight mid-loop, with no cause attached.</li>
   <li><b>Differences are judged against rerun noise, and long runs clip.</b> The service is not deterministic, so a difference counts only if it beats the spread between reruns with identical seeds. SGD mode at \(2.9 \times 10^{-4}\) can collapse after convergence, so runs past 150 steps set a gradient clip, and exports after a loss above 2 are excluded.</li>
+  <li><b>Gradients are treated as noisy at about 8%.</b> Identical gradient computations differ by 7.9% while their losses match bit for bit (Step 18). So any per-layer gradient comparison needs repeats, and a difference under about 10% from a single readout is not interpreted. States that later runs depend on are saved for a long time, not 24 hours.</li>
   <li><b>Pretraining claim withdrawn.</b> An earlier session said Inkling was pretrained with Muon. The model card does not say so. We treat it as unknown.</li>
   <li><b>Records.</b> Every result has a script and a note in the repository. This page is rebuilt when findings change.</li>
 </ul>
@@ -1364,6 +1478,7 @@ $$\|\Delta B_1\|_F \le 1.29 \;\Rightarrow\; \text{learned}, \qquad \|\Delta B_1\
   <li><b>"Untestable means false."</b> The second hypothesis is open. The available switches cannot separate the loop from the rest of the model.</li>
   <li><b>"A rerun with the same seed gives the same run."</b> It does not here. Replays from the same saved state matched the original loss at the first step and differed from the second step on. One collapsed at step 160, one never collapsed, and none collapsed at step 184 like the original.</li>
   <li><b>"A rate that learned is safe."</b> The working rate \(2.9 \times 10^{-4}\) learned the task and then collapsed at step 184. Short probes set the edge for short runs only.</li>
+  <li><b>"If the loss repeats exactly, training repeats exactly."</b> Here the loss of a saved state repeats bit for bit, but the gradient computed from that same loss differs by 7.9% between identical calls. After one update the next loss differed by up to 74%.</li>
   <li><b>"The model fails reverse lookup because it cannot find the answer."</b> Most of its errors are forward lookups. It does the familiar direction instead of the asked one.</li>
 </ul>
 
@@ -1382,6 +1497,8 @@ $$\|\Delta B_1\|_F \le 1.29 \;\Rightarrow\; \text{learned}, \qquad \|\Delta B_1\
   <li><b>Module groups, not layers.</b> Tinker switches adapters only by group, and every group puts most of its update in the loop. Switching groups also changes the random \(A\) draws, so group runs are not subsets of the all-modules run.</li>
   <li><b>Small evaluation sets.</b> Training runs are scored on 30 examples per task, so each accuracy has a standard error of up to 0.09.</li>
   <li><b>Small data at the start.</b> Step 9 uses three batches of 8 chats and Step 10 uses two seeds per task. In Step 9 the loss was about 9.2 nats per supervised token, so formatting tokens may dominate that gradient.</li>
+  <li><b>Source of the gradient noise.</b> We know where the noise appears and how large it is, not what causes it. It was measured on one pair of clients at a fresh start, and whether the optimizer step adds noise of its own is untested.</li>
+  <li><b>Conditioning of the experts.</b> Singular values were stored only for the attention adapters, so the effective rank of the expert and output-layer adapters, which hold most of the parameters, is unknown.</li>
   <li><b>Experts.</b> Expert gradients come only from the experts a token was routed to. Three passes may reach more experts, which the saved norms cannot test.</li>
   <li><b>The control.</b> We do not know that reverse lookup is truly one hop inside the model.</li>
 </ul>
@@ -1405,6 +1522,7 @@ $$\|\Delta B_1\|_F \le 1.29 \;\Rightarrow\; \text{learned}, \qquad \|\Delta B_1\
   <li>The training harness <code>train_lib.py</code> and scripts <code>09</code> to <code>12</code> for Steps 11 to 14. Notes 09, 10 and 11 describe the AdamW and Dimuon pilots, the SGD-mode pilot and the controls. Note 11 corrects note 10 on where the stability edge lies. The numbers come from <code>comparison.json</code>, <code>controls_tables.json</code> and each run's <code>adapter_stats.json</code> under <code>artifacts/e2_pilot/</code> and <code>artifacts/e2_controls/</code>.</li>
   <li>Scripts <code>13_e2_single_condition.py</code> and <code>14_edge_by_module.py</code> for Steps 15 and 16. Note 12 (with its 27 Nov update for the seed 1 runs) and note 13 describe them. The numbers come from <code>artifacts/e2_single/single_tables.json</code>, <code>artifacts/e2_edge/edge_tables.json</code> and each edge run's <code>train_log.jsonl</code>.</li>
   <li>Scripts <code>15_single_condition_long.py</code> and <code>16_collapse_replay.py</code> for Step 17. Note 12 (its 28 Nov update) and note 14 describe them. The numbers come from <code>artifacts/e2_single/long_tables.json</code>, <code>artifacts/e2_collapse/replay_tables.json</code> and the per-step losses in <code>artifacts/e2_single/sgd_k4_s0_long/train_log.jsonl</code>.</li>
+  <li>Scripts <code>17_adapter_conditioning.py</code>, <code>18_forward_jitter.py</code> and <code>19_train_determinism.py</code> for Step 18. Notes 15, 16 and 17 describe them. The numbers come from <code>artifacts/conditioning/tables.json</code>, <code>artifacts/forward_jitter/tables.json</code> and <code>artifacts/train_determinism/tables.json</code>. Decision D-030 in <code>DECISIONS.md</code> sets the 10% rule.</li>
   <li>Hu et al. (2021), LoRA. Kingma and Ba (2015), Adam. Jordan (2024), Muon blog post. Cohen et al. (2021), edge of stability. Dehghani et al. (2019), Universal Transformers. Bai, Kolter and Koltun (2019), deep equilibrium models. Hayou, Ghosh and Yu (2024), LoRA+. These are cited from memory and were not re-read today.</li>
   <li>Simon et al., "There Will Be a Scientific Theory of Deep Learning" (arXiv 2604.21691). This framing paper was summarised in an earlier session and has not been re-read.</li>
 </ul>
@@ -1433,10 +1551,14 @@ $$\|\Delta B_1\|_F \le 1.29 \;\Rightarrow\; \text{learned}, \qquad \|\Delta B_1\
 <tr><td>\(M\)</td><td>Middle share, the fraction of the looped squared norm in layers 10 to 13</td></tr>
 <tr><td>\(\Delta_{\text{task}},\ \Delta_{\text{seed}}\)</td><td>Step 15. The \(k = 4\) adapter minus the \(k = 2\) adapter on one seed, and seed 1 minus seed 0 on one task</td></tr>
 <tr><td>\(\|\Delta B_1\|_F\)</td><td>Frobenius norm of the first update to \(B\) over all 24 layers</td></tr>
-<tr><td>H1, H2, H3</td><td>The project's three hypotheses, listed in the section after Step 17</td></tr>
+<tr><td>H1, H2, H3</td><td>The project's three hypotheses, listed in the section after Step 18</td></tr>
 <tr><td>\(h_k\)</td><td>Output of pass \(k\) through the looped layers</td></tr>
 <tr><td>\(\eta\)</td><td>Learning rate</td></tr>
 <tr><td>\(\lambda\)</td><td>Curvature of the loss. Its largest value is the sharpness</td></tr>
+<tr><td>\(B_1,\ B_2\)</td><td>Step 18. Two \(B\) readouts from identical clients. Their relative difference is \(\|B_1 - B_2\|_F / \|B_1\|_F\)</td></tr>
+<tr><td>\(\sigma_i,\ p_i\)</td><td>Step 18. Singular values of a \(B\) matrix, largest first, and \(p_i = \sigma_i^2 / \sum_j \sigma_j^2\)</td></tr>
+<tr><td>Effective rank</td><td>\(\exp(-\sum_i p_i \log p_i)\). 1 for a rank-one matrix, 8 when all eight directions are equal</td></tr>
+<tr><td>Machine epsilon</td><td>Gap between 1 and the next number a format can store. \(2^{-7}\) for bfloat16, \(2^{-23}\) for float32</td></tr>
 </table></div>
 <p class="try">Colours in the training charts. <span style="color:var(--c-adamw);font-weight:600">AdamW</span>, <span style="color:var(--c-dimuon);font-weight:600">Dimuon</span> and <span style="color:var(--c-sgd);font-weight:600">SGD mode</span> keep one colour each. The orange shaded band is always the looped block. In Step 16, green is a run that learned and amber a run that collapsed. In Step 17, grey is the \(k = 2\) run.</p>
 </main>
