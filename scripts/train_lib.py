@@ -96,6 +96,7 @@ class Config:
     max_in_flight: int = 8              # concurrent eval sampling requests
     save_state: bool = True             # save weights+optimizer at each eval point (for resume)
     state_ttl: int = 86400
+    state_ttl_steps: dict = field(default_factory=dict)  # {step: ttl} overrides state_ttl at those steps
     export_ttl: int = 3600
     export_step0: bool = True
     max_wall_seconds: float | None = None  # stop training (then export) after this long
@@ -446,9 +447,11 @@ def run(cfg: Config, resume: bool = False) -> dict:
                 (f" rev_fy:{summ['reverse']['forward_image_share']:.2f}" if "reverse" in summ else "") +
                 f" ({time.time()-t0:.0f}s)", flush=True)
             if cfg.save_state and step > 0:
-                st = retry(log, lambda: tc.save_state(f"{cfg.name}-s{step}", ttl_seconds=cfg.state_ttl).result(),
+                st = retry(log, lambda: tc.save_state(f"{cfg.name}-s{step}",
+                                                    ttl_seconds=cfg.state_ttl_steps.get(step, cfg.state_ttl)).result(),
                            f"save_state@{step}")
-                log.write({"type": "state", "step": step, "path": st.path})
+                log.write({"type": "state", "step": step, "path": st.path,
+                           "ttl": cfg.state_ttl_steps.get(step, cfg.state_ttl)})
             return summ
 
         if start in cfg.eval_steps and not (resume and start > 0):

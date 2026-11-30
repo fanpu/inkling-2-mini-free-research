@@ -1,0 +1,9 @@
+[gen] 1200 examples
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[sample] k=1 200 requests in 69s
+[sample] k=2 200 requests in 70s
+[sample] k=3 200 requests in 69s
+[sample] k=4 200 requests in 69s
+[sample] k=5 200 requests in 67s
+[sample] k=6 200 requests in 68s
