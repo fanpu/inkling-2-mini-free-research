@@ -1,0 +1,16 @@
+  [queue] Model creation: QueueState.ACTIVE reason=None
+[forward] client 31s, 100 steps to do
+  [queue] Training: QueueState.ACTIVE reason=None
+[forward] step 151 mean 0.01066469366196543 (expected 0.01066469366196543)
+[forward] step 160 mean 0.0168 123s
+[forward] step 170 mean 0.0121 216s
+[forward] step 180 mean 0.0029 314s
+[forward] step 190 mean 0.0890 395s
+[forward] step 200 mean 0.0731 485s
+[forward] step 210 mean 0.0048 583s
+[forward] step 220 mean 0.0504 707s
+[forward] step 230 mean 0.0192 918s
+[forward] step 240 mean 0.0180 1004s
+[forward] step 250 mean 0.0053 1087s
+[forward] order checks written
+[topk] 96 examples
