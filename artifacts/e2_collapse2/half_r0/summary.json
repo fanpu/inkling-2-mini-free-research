@@ -1,0 +1,20 @@
+{
+ "evals": {
+  "250": {
+   "k4": {
+    "n": 30,
+    "acc": 1.0,
+    "acc_se": 0.0,
+    "mean_logp": -0.0026240148550035276
+   }
+  }
+ },
+ "last_step": 250,
+ "stopped": null,
+ "timing": {
+  "steps_run": 100,
+  "wall_seconds": 1264.9,
+  "step_seconds_mean": 12.256329312324524,
+  "step_seconds_median": 10.423233032226562
+ }
+}

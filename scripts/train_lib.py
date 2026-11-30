@@ -107,6 +107,7 @@ class Config:
     train_unembed: bool = True
     init_state: str | None = None       # start a fresh run from this saved state (weights + optimizer) ...
     init_step: int = 0                  # ... counting steps from here (used only when not resuming)
+    final_export: bool = True           # export the adapter at the end (adapter_stats.json)
 
     def __post_init__(self):
         assert self.optimizer in ("adamw", "dimuon"), self.optimizer
@@ -512,15 +513,16 @@ def run(cfg: Config, resume: bool = False) -> dict:
         if stopped:
             print(f"[{cfg.name}] {stopped}", flush=True)
 
-        t0 = time.time()
-        fin, _ = export_and_stats(log, tc, rest, f"{cfg.name}-final", cfg.export_ttl, A0=A0)
-        fin["step"] = last_step
-        fin["summary"] = summarize_stats(fin)
-        (cfg.out_dir / "adapter_stats.json").write_text(json.dumps(fin, indent=1))
-        log.write({"type": "export", "step": last_step, "seconds": round(time.time() - t0, 1)})
-        print(f"[{cfg.name}] final export {time.time()-t0:.0f}s", flush=True)
-        summary.update(last_step=last_step, stopped=stopped,
-                       looped_share={q: v["all"]["looped_share"] for q, v in fin["summary"].items()})
+        summary.update(last_step=last_step, stopped=stopped)
+        if cfg.final_export:
+            t0 = time.time()
+            fin, _ = export_and_stats(log, tc, rest, f"{cfg.name}-final", cfg.export_ttl, A0=A0)
+            fin["step"] = last_step
+            fin["summary"] = summarize_stats(fin)
+            (cfg.out_dir / "adapter_stats.json").write_text(json.dumps(fin, indent=1))
+            log.write({"type": "export", "step": last_step, "seconds": round(time.time() - t0, 1)})
+            print(f"[{cfg.name}] final export {time.time()-t0:.0f}s", flush=True)
+            summary.update(looped_share={q: v["all"]["looped_share"] for q, v in fin["summary"].items()})
         status, detail = "success", f"e2 {cfg.name}"
     except KeyboardInterrupt:
         status, detail = "interrupted", "keyboard interrupt"

@@ -97,3 +97,6 @@ Append-only chronological record of key architectural, experimental, and tooling
 
 - **D-030 — Gradients on Tinker are treated as noisy at about 8%:**
   Identical gradient computations differ by 7.9% in relative norm while losses match bit for bit (note 17). Any per-layer gradient comparison needs repeats, and single-readout differences under about 10% are not interpreted. States that later runs depend on are saved with a long TTL.
+
+- **D-031 — The clipping and half-rate effects in note 14 are not confirmed, and the collapse is treated as state-dependent:**
+  Twelve runs from a regenerated step-150 state did not collapse in any arm, and the arms spiked about equally (note 18). Note 14's one-run-per-arm gap is therefore not evidence that clipping or a smaller step prevents collapse. Clipping stays the default for long SGD-mode runs (D-029) as a precaution, not as a measured fix.

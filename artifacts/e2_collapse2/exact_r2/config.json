@@ -1,0 +1,48 @@
+{
+ "name": "collapse2_exact_r2",
+ "out_dir": "artifacts/e2_collapse2/exact_r2",
+ "optimizer": "adamw",
+ "lr": 2.9,
+ "rank": 8,
+ "lora_seed": 0,
+ "data_seed": 1,
+ "train_conds": [
+  "k4"
+ ],
+ "batch": 32,
+ "steps": 250,
+ "eval_steps": [
+  250
+ ],
+ "eval_conds": [
+  "k4"
+ ],
+ "eval_n": 30,
+ "early_stop_conds": [
+  "k2",
+  "k3",
+  "k4"
+ ],
+ "early_stop_acc": 2.0,
+ "adam_beta1": 0.9,
+ "adam_beta2": 0.95,
+ "adam_eps": 10000.0,
+ "weight_decay": 0.0,
+ "dimuon_beta1": 0.9,
+ "grad_clip_norm": 0.0,
+ "max_in_flight": 16,
+ "save_state": false,
+ "state_ttl": 86400,
+ "export_ttl": 3600,
+ "export_step0": false,
+ "max_wall_seconds": null,
+ "export_steps": [],
+ "diverge_loss": null,
+ "diverge_patience": 5,
+ "train_mlp": true,
+ "train_attn": true,
+ "train_unembed": true,
+ "init_state": "tinker://138b7104-a35d-5c26-8ee2-b89d87c4b041:train:0/weights/det_regen_s150-s150",
+ "init_step": 150,
+ "final_export": false
+}
