@@ -1,0 +1,43 @@
+[train] noclip attempt 0 resume=False 18:47:27
+  [queue] Model creation: QueueState.ACTIVE reason=None
+[mixk_s0_d24_noclip] client ready 8s
+  [queue] Training: QueueState.ACTIVE reason=None
+[mixk_s0_d24_noclip] step 1 loss 4.385 k2:2.59 k3:5.12 k4:5.55 22.1s
+[mixk_s0_d24_noclip] step-1 export 47s
+[mixk_s0_d24_noclip] step 2 loss 2.944 k2:2.12 k3:3.18 k4:3.45 7.1s
+[mixk_s0_d24_noclip] step 3 loss 3.182 k2:2.77 k3:3.64 k4:3.18 8.9s
+[mixk_s0_d24_noclip] step 5 loss 2.952 k2:2.34 k3:3.16 k4:3.30 11.5s
+[mixk_s0_d24_noclip] step 10 loss 2.378 k2:1.05 k3:3.36 k4:2.76 8.8s
+[mixk_s0_d24_noclip] step 15 loss 1.537 k2:0.39 k3:1.25 k4:2.94 9.9s
+[mixk_s0_d24_noclip] step 20 loss 1.638 k2:1.89 k3:1.10 k4:1.94 8.4s
+[mixk_s0_d24_noclip] step 25 loss 0.894 k2:0.18 k3:1.05 k4:1.51 9.1s
+[mixk_s0_d24_noclip] step 30 loss 0.829 k2:0.23 k3:0.71 k4:1.54 9.8s
+[mixk_s0_d24_noclip] step 35 loss 0.799 k2:0.07 k3:1.04 k4:1.22 7.4s
+[mixk_s0_d24_noclip] step 40 loss 0.467 k2:0.03 k3:0.37 k4:1.06 8.3s
+[mixk_s0_d24_noclip] step 45 loss 0.374 k2:0.02 k3:0.31 k4:0.79 8.6s
+[mixk_s0_d24_noclip] step 50 loss 0.329 k2:0.01 k3:0.22 k4:0.73 10.8s
+[mixk_s0_d24_noclip] eval@50 k1:0.63 k2:0.63 k3:0.27 k4:0.57 k5:0.50 k6:0.33 reverse:0.83 rev_fy:0.20 (54s)
+[mixk_s0_d24_noclip] step 55 loss 0.393 k2:0.10 k3:0.24 k4:0.87 7.9s
+[mixk_s0_d24_noclip] step 60 loss 0.566 k2:0.04 k3:0.36 k4:1.28 9.7s
+[mixk_s0_d24_noclip] step 65 loss 0.448 k2:0.02 k3:0.26 k4:1.02 9.7s
+[mixk_s0_d24_noclip] step 70 loss 0.269 k2:0.02 k3:0.12 k4:0.70 12.7s
+[mixk_s0_d24_noclip] step 75 loss 0.421 k2:0.44 k3:0.38 k4:0.44 12.5s
+[mixk_s0_d24_noclip] step 80 loss 0.326 k2:0.02 k3:0.22 k4:0.71 8.8s
+[mixk_s0_d24_noclip] step 85 loss 0.254 k2:0.14 k3:0.31 k4:0.31 9.6s
+[mixk_s0_d24_noclip] step 90 loss 0.422 k2:0.46 k3:0.04 k4:0.73 9.6s
+[mixk_s0_d24_noclip] step 95 loss 0.354 k2:0.01 k3:0.35 k4:0.67 10.5s
+[mixk_s0_d24_noclip] step 100 loss 0.161 k2:0.03 k3:0.11 k4:0.36 11.6s
+[mixk_s0_d24_noclip] eval@100 k1:0.73 k2:1.00 k3:0.93 k4:0.73 k5:0.13 k6:0.00 reverse:0.43 rev_fy:0.60 (61s)
+[mixk_s0_d24_noclip] step 105 loss 0.265 k2:0.01 k3:0.13 k4:0.64 8.0s
+[mixk_s0_d24_noclip] step 110 loss 0.084 k2:0.00 k3:0.05 k4:0.19 8.1s
+[mixk_s0_d24_noclip] step 115 loss 0.185 k2:0.00 k3:0.05 k4:0.54 8.3s
+[mixk_s0_d24_noclip] step 120 loss 0.019 k2:0.00 k3:0.03 k4:0.03 8.7s
+[mixk_s0_d24_noclip] step 125 loss 0.045 k2:0.00 k3:0.01 k4:0.12 8.8s
+[mixk_s0_d24_noclip] step 130 loss 0.012 k2:0.00 k3:0.00 k4:0.03 7.3s
+[mixk_s0_d24_noclip] step 135 loss 0.010 k2:0.00 k3:0.01 k4:0.02 6.8s
+[mixk_s0_d24_noclip] step 140 loss 0.025 k2:0.00 k3:0.00 k4:0.07 8.9s
+[mixk_s0_d24_noclip] step 145 loss 0.002 k2:0.00 k3:0.00 k4:0.00 8.8s
+[mixk_s0_d24_noclip] step 150 loss 0.008 k2:0.00 k3:0.00 k4:0.02 9.5s
+[mixk_s0_d24_noclip] eval@150 k1:0.67 k2:1.00 k3:1.00 k4:0.87 k5:0.00 k6:0.00 reverse:0.13 rev_fy:0.90 (49s)
+[mixk_s0_d24_noclip] final export 40s
+[train] noclip finished {"steps_run": 150, "wall_seconds": 1716.2, "step_seconds_mean": 9.557949663798015, "step_seconds_median": 9.096076726913452}
