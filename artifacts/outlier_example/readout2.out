@@ -1,0 +1,18 @@
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[ex15_no_fixed_points] loss 9.961 create 5s step 34s export 43s S 0.843 pre 0.060 g 87 gpre 21
+  elapsed 1.4 min
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[ex15_shuffled_lines] loss 4.680 create 4s step 34s export 47s S 0.942 pre 0.044 g 155 gpre 33
+  elapsed 2.8 min
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.PAUSED_RATE_LIMIT reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[mix_d2_ex19] loss 12.535 create 4s step 207s export 47s S 0.913 pre 0.040 g 137 gpre 27
+  elapsed 7.1 min
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[k4_d8_ex0] loss 11.637 create 4s step 30s export 45s S 0.874 pre 0.031 g 114 gpre 20
+  elapsed 8.4 min
