@@ -1,0 +1,12 @@
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[p3] reload 0: b1 0.01066469366196543 b2 pre 0.0046688603315487853 post 0.004872470791269734
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[p3] reload 1: b1 0.01066469366196543 b2 pre 0.0046688603315487853 post 0.0053262557244124764
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[p3] reload 2: b1 0.01066469366196543 b2 pre 0.0046688603315487853 post 0.0075635142147802981
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[p3] reload 3: b1 0.01066469366196543 b2 pre 0.0046688603315487853 post 0.008463735469376843

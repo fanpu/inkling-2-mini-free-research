@@ -1,0 +1,1033 @@
+{
+ "f32_eps": 1.1920928955078125e-07,
+ "bf16_eps": 0.0078125,
+ "regen": {
+  "state_path": "tinker://138b7104-a35d-5c26-8ee2-b89d87c4b041:train:0/weights/det_regen_s150-s150",
+  "eval150": {
+   "k1": 0.03333333333333333,
+   "k4": 1.0,
+   "reverse": 0.5666666666666667
+  },
+  "eval150_original": {
+   "k1": 0.06666666666666667,
+   "k4": 1.0,
+   "reverse": 0.3
+  },
+  "B_norm_150": 1.7835196685224648,
+  "B_norm_150_original": 1.9136587826138012,
+  "loss_step1": [
+   5.146230444312096,
+   5.146230444312096
+  ],
+  "loss_step2": [
+   3.2405045554041862,
+   3.2724098190665245
+  ],
+  "loss_mean_141_150": [
+   0.039612229160138665,
+   0.013596682418392448
+  ],
+  "n_steps_above_0.1_101_150": [
+   11,
+   20
+  ],
+  "max_loss_101_150": [
+   0.7605922535003629,
+   0.6225438433466479
+  ]
+ },
+ "test1_forward_x8": {
+  "n": 8,
+  "all_loss_bit_identical": true,
+  "all_logprobs_bit_identical": true,
+  "metrics_identical": false,
+  "per_rep": [
+   {
+    "loss_mean": 0.01066469366196543,
+    "loss_mean_rel_diff": 0.0,
+    "max_rel_diff_example_loss": 0.0,
+    "median_rel_diff_example_loss": 0.0,
+    "n_examples_loss_differ": 0,
+    "n_logprob_entries_differ": 0,
+    "max_rel_diff_logprob_entry": 0.0,
+    "metrics_differ": [],
+    "metrics": {
+     "clock_cycle:unique": 3033667.0,
+     "e_max_violation:mean": 11.214534759521484,
+     "e_min_violation:mean": -1.0,
+     "e_frac_with_tokens:mean": 0.73583984375,
+     "loss:sum": 0.34127019718289375,
+     "e_frac_oversubscribed:mean": 0.2360026091337204,
+     "e_max_violation:max": 15.0
+    }
+   },
+   {
+    "loss_mean": 0.01066469366196543,
+    "loss_mean_rel_diff": 0.0,
+    "max_rel_diff_example_loss": 0.0,
+    "median_rel_diff_example_loss": 0.0,
+    "n_examples_loss_differ": 0,
+    "n_logprob_entries_differ": 0,
+    "max_rel_diff_logprob_entry": 0.0,
+    "metrics_differ": [
+     "clock_cycle:unique"
+    ],
+    "metrics": {
+     "clock_cycle:unique": 3033669.0,
+     "e_max_violation:mean": 11.214534759521484,
+     "e_min_violation:mean": -1.0,
+     "e_frac_with_tokens:mean": 0.73583984375,
+     "loss:sum": 0.34127019718289375,
+     "e_max_violation:max": 15.0,
+     "e_frac_oversubscribed:mean": 0.2360026091337204
+    }
+   },
+   {
+    "loss_mean": 0.01066469366196543,
+    "loss_mean_rel_diff": 0.0,
+    "max_rel_diff_example_loss": 0.0,
+    "median_rel_diff_example_loss": 0.0,
+    "n_examples_loss_differ": 0,
+    "n_logprob_entries_differ": 0,
+    "max_rel_diff_logprob_entry": 0.0,
+    "metrics_differ": [
+     "clock_cycle:unique"
+    ],
+    "metrics": {
+     "clock_cycle:unique": 3033670.0,
+     "e_max_violation:mean": 11.214534759521484,
+     "e_min_violation:mean": -1.0,
+     "e_frac_with_tokens:mean": 0.73583984375,
+     "loss:sum": 0.34127019718289375,
+     "e_frac_oversubscribed:mean": 0.2360026091337204,
+     "e_max_violation:max": 15.0
+    }
+   },
+   {
+    "loss_mean": 0.01066469366196543,
+    "loss_mean_rel_diff": 0.0,
+    "max_rel_diff_example_loss": 0.0,
+    "median_rel_diff_example_loss": 0.0,
+    "n_examples_loss_differ": 0,
+    "n_logprob_entries_differ": 0,
+    "max_rel_diff_logprob_entry": 0.0,
+    "metrics_differ": [
+     "clock_cycle:unique"
+    ],
+    "metrics": {
+     "clock_cycle:unique": 3033671.0,
+     "e_max_violation:mean": 11.214534759521484,
+     "e_min_violation:mean": -1.0,
+     "e_frac_with_tokens:mean": 0.73583984375,
+     "loss:sum": 0.34127019718289375,
+     "e_max_violation:max": 15.0,
+     "e_frac_oversubscribed:mean": 0.2360026091337204
+    }
+   },
+   {
+    "loss_mean": 0.01066469366196543,
+    "loss_mean_rel_diff": 0.0,
+    "max_rel_diff_example_loss": 0.0,
+    "median_rel_diff_example_loss": 0.0,
+    "n_examples_loss_differ": 0,
+    "n_logprob_entries_differ": 0,
+    "max_rel_diff_logprob_entry": 0.0,
+    "metrics_differ": [
+     "clock_cycle:unique"
+    ],
+    "metrics": {
+     "clock_cycle:unique": 3033673.0,
+     "e_max_violation:mean": 11.214534759521484,
+     "e_min_violation:mean": -1.0,
+     "e_frac_with_tokens:mean": 0.73583984375,
+     "loss:sum": 0.34127019718289375,
+     "e_frac_oversubscribed:mean": 0.2360026091337204,
+     "e_max_violation:max": 15.0
+    }
+   },
+   {
+    "loss_mean": 0.01066469366196543,
+    "loss_mean_rel_diff": 0.0,
+    "max_rel_diff_example_loss": 0.0,
+    "median_rel_diff_example_loss": 0.0,
+    "n_examples_loss_differ": 0,
+    "n_logprob_entries_differ": 0,
+    "max_rel_diff_logprob_entry": 0.0,
+    "metrics_differ": [
+     "clock_cycle:unique"
+    ],
+    "metrics": {
+     "clock_cycle:unique": 3033676.0,
+     "e_max_violation:mean": 11.214534759521484,
+     "e_min_violation:mean": -1.0,
+     "e_frac_with_tokens:mean": 0.73583984375,
+     "loss:sum": 0.34127019718289375,
+     "e_max_violation:max": 15.0,
+     "e_frac_oversubscribed:mean": 0.2360026091337204
+    }
+   },
+   {
+    "loss_mean": 0.01066469366196543,
+    "loss_mean_rel_diff": 0.0,
+    "max_rel_diff_example_loss": 0.0,
+    "median_rel_diff_example_loss": 0.0,
+    "n_examples_loss_differ": 0,
+    "n_logprob_entries_differ": 0,
+    "max_rel_diff_logprob_entry": 0.0,
+    "metrics_differ": [
+     "clock_cycle:unique"
+    ],
+    "metrics": {
+     "clock_cycle:unique": 3033678.0,
+     "e_max_violation:mean": 11.214534759521484,
+     "e_min_violation:mean": -1.0,
+     "e_frac_with_tokens:mean": 0.73583984375,
+     "loss:sum": 0.34127019718289375,
+     "e_frac_oversubscribed:mean": 0.2360026091337204,
+     "e_max_violation:max": 15.0
+    }
+   },
+   {
+    "loss_mean": 0.01066469366196543,
+    "loss_mean_rel_diff": 0.0,
+    "max_rel_diff_example_loss": 0.0,
+    "median_rel_diff_example_loss": 0.0,
+    "n_examples_loss_differ": 0,
+    "n_logprob_entries_differ": 0,
+    "max_rel_diff_logprob_entry": 0.0,
+    "metrics_differ": [
+     "clock_cycle:unique"
+    ],
+    "metrics": {
+     "clock_cycle:unique": 3033680.0,
+     "e_max_violation:mean": 11.214534759521484,
+     "e_min_violation:mean": -1.0,
+     "e_frac_with_tokens:mean": 0.73583984375,
+     "loss:sum": 0.34127019718289375,
+     "e_frac_oversubscribed:mean": 0.2360026091337204,
+     "e_max_violation:max": 15.0
+    }
+   }
+  ],
+  "n_logprob_entries": 5536
+ },
+ "test2_fb_x8": {
+  "n": 8,
+  "all_loss_bit_identical": true,
+  "all_logprobs_bit_identical": true,
+  "metrics_identical": false,
+  "per_rep": [
+   {
+    "loss_mean": 0.01066469366196543,
+    "loss_mean_rel_diff": 0.0,
+    "max_rel_diff_example_loss": 0.0,
+    "median_rel_diff_example_loss": 0.0,
+    "n_examples_loss_differ": 0,
+    "n_logprob_entries_differ": 0,
+    "max_rel_diff_logprob_entry": 0.0,
+    "metrics_differ": [],
+    "metrics": {
+     "clock_cycle:unique": 3033682.0,
+     "e_max_violation:mean": 11.214534759521484,
+     "e_min_violation:mean": -1.0,
+     "e_frac_with_tokens:mean": 0.73583984375,
+     "loss:sum": 0.34127019718289375,
+     "e_frac_oversubscribed:mean": 0.2360026091337204,
+     "e_max_violation:max": 15.0
+    }
+   },
+   {
+    "loss_mean": 0.01066469366196543,
+    "loss_mean_rel_diff": 0.0,
+    "max_rel_diff_example_loss": 0.0,
+    "median_rel_diff_example_loss": 0.0,
+    "n_examples_loss_differ": 0,
+    "n_logprob_entries_differ": 0,
+    "max_rel_diff_logprob_entry": 0.0,
+    "metrics_differ": [
+     "clock_cycle:unique"
+    ],
+    "metrics": {
+     "clock_cycle:unique": 3033684.0,
+     "e_max_violation:mean": 11.214534759521484,
+     "e_min_violation:mean": -1.0,
+     "e_frac_with_tokens:mean": 0.73583984375,
+     "loss:sum": 0.34127019718289375,
+     "e_max_violation:max": 15.0,
+     "e_frac_oversubscribed:mean": 0.2360026091337204
+    }
+   },
+   {
+    "loss_mean": 0.01066469366196543,
+    "loss_mean_rel_diff": 0.0,
+    "max_rel_diff_example_loss": 0.0,
+    "median_rel_diff_example_loss": 0.0,
+    "n_examples_loss_differ": 0,
+    "n_logprob_entries_differ": 0,
+    "max_rel_diff_logprob_entry": 0.0,
+    "metrics_differ": [
+     "clock_cycle:unique"
+    ],
+    "metrics": {
+     "clock_cycle:unique": 3033686.0,
+     "e_max_violation:mean": 11.214534759521484,
+     "e_min_violation:mean": -1.0,
+     "e_frac_with_tokens:mean": 0.73583984375,
+     "loss:sum": 0.34127019718289375,
+     "e_max_violation:max": 15.0,
+     "e_frac_oversubscribed:mean": 0.2360026091337204
+    }
+   },
+   {
+    "loss_mean": 0.01066469366196543,
+    "loss_mean_rel_diff": 0.0,
+    "max_rel_diff_example_loss": 0.0,
+    "median_rel_diff_example_loss": 0.0,
+    "n_examples_loss_differ": 0,
+    "n_logprob_entries_differ": 0,
+    "max_rel_diff_logprob_entry": 0.0,
+    "metrics_differ": [
+     "clock_cycle:unique"
+    ],
+    "metrics": {
+     "clock_cycle:unique": 3033688.0,
+     "e_max_violation:mean": 11.214534759521484,
+     "e_min_violation:mean": -1.0,
+     "e_frac_with_tokens:mean": 0.73583984375,
+     "loss:sum": 0.34127019718289375,
+     "e_frac_oversubscribed:mean": 0.2360026091337204,
+     "e_max_violation:max": 15.0
+    }
+   },
+   {
+    "loss_mean": 0.01066469366196543,
+    "loss_mean_rel_diff": 0.0,
+    "max_rel_diff_example_loss": 0.0,
+    "median_rel_diff_example_loss": 0.0,
+    "n_examples_loss_differ": 0,
+    "n_logprob_entries_differ": 0,
+    "max_rel_diff_logprob_entry": 0.0,
+    "metrics_differ": [
+     "clock_cycle:unique"
+    ],
+    "metrics": {
+     "clock_cycle:unique": 3033690.0,
+     "e_max_violation:mean": 11.214534759521484,
+     "e_min_violation:mean": -1.0,
+     "e_frac_with_tokens:mean": 0.73583984375,
+     "loss:sum": 0.34127019718289375,
+     "e_frac_oversubscribed:mean": 0.2360026091337204,
+     "e_max_violation:max": 15.0
+    }
+   },
+   {
+    "loss_mean": 0.01066469366196543,
+    "loss_mean_rel_diff": 0.0,
+    "max_rel_diff_example_loss": 0.0,
+    "median_rel_diff_example_loss": 0.0,
+    "n_examples_loss_differ": 0,
+    "n_logprob_entries_differ": 0,
+    "max_rel_diff_logprob_entry": 0.0,
+    "metrics_differ": [
+     "clock_cycle:unique"
+    ],
+    "metrics": {
+     "clock_cycle:unique": 3033691.0,
+     "e_max_violation:mean": 11.214534759521484,
+     "e_min_violation:mean": -1.0,
+     "e_frac_with_tokens:mean": 0.73583984375,
+     "loss:sum": 0.34127019718289375,
+     "e_frac_oversubscribed:mean": 0.2360026091337204,
+     "e_max_violation:max": 15.0
+    }
+   },
+   {
+    "loss_mean": 0.01066469366196543,
+    "loss_mean_rel_diff": 0.0,
+    "max_rel_diff_example_loss": 0.0,
+    "median_rel_diff_example_loss": 0.0,
+    "n_examples_loss_differ": 0,
+    "n_logprob_entries_differ": 0,
+    "max_rel_diff_logprob_entry": 0.0,
+    "metrics_differ": [
+     "clock_cycle:unique"
+    ],
+    "metrics": {
+     "clock_cycle:unique": 3033693.0,
+     "e_max_violation:mean": 11.214534759521484,
+     "e_min_violation:mean": -1.0,
+     "e_frac_with_tokens:mean": 0.73583984375,
+     "loss:sum": 0.34127019718289375,
+     "e_max_violation:max": 15.0,
+     "e_frac_oversubscribed:mean": 0.2360026091337204
+    }
+   },
+   {
+    "loss_mean": 0.01066469366196543,
+    "loss_mean_rel_diff": 0.0,
+    "max_rel_diff_example_loss": 0.0,
+    "median_rel_diff_example_loss": 0.0,
+    "n_examples_loss_differ": 0,
+    "n_logprob_entries_differ": 0,
+    "max_rel_diff_logprob_entry": 0.0,
+    "metrics_differ": [
+     "clock_cycle:unique"
+    ],
+    "metrics": {
+     "clock_cycle:unique": 3033695.0,
+     "e_max_violation:mean": 11.214534759521484,
+     "e_min_violation:mean": -1.0,
+     "e_frac_with_tokens:mean": 0.73583984375,
+     "loss:sum": 0.34127019718289375,
+     "e_max_violation:max": 15.0,
+     "e_frac_oversubscribed:mean": 0.2360026091337204
+    }
+   }
+  ],
+  "n_logprob_entries": 5536
+ },
+ "fb_vs_forward": {
+  "n": 1,
+  "all_loss_bit_identical": true,
+  "all_logprobs_bit_identical": true,
+  "metrics_identical": false,
+  "per_rep": [
+   {
+    "loss_mean": 0.01066469366196543,
+    "loss_mean_rel_diff": 0.0,
+    "max_rel_diff_example_loss": 0.0,
+    "median_rel_diff_example_loss": 0.0,
+    "n_examples_loss_differ": 0,
+    "n_logprob_entries_differ": 0,
+    "max_rel_diff_logprob_entry": 0.0,
+    "metrics_differ": [
+     "clock_cycle:unique"
+    ],
+    "metrics": {
+     "clock_cycle:unique": 3033682.0,
+     "e_max_violation:mean": 11.214534759521484,
+     "e_min_violation:mean": -1.0,
+     "e_frac_with_tokens:mean": 0.73583984375,
+     "loss:sum": 0.34127019718289375,
+     "e_frac_oversubscribed:mean": 0.2360026091337204,
+     "e_max_violation:max": 15.0
+    }
+   }
+  ],
+  "n_logprob_entries": 5536
+ },
+ "output_keys": {
+  "forward": [
+   "elementwise_loss",
+   "logprobs"
+  ],
+  "fb": [
+   "elementwise_loss",
+   "logprobs"
+  ],
+  "type": "CrossEntropyLossReturn",
+  "forward_metrics_keys": [
+   "clock_cycle:unique",
+   "e_frac_oversubscribed:mean",
+   "e_frac_with_tokens:mean",
+   "e_max_violation:max",
+   "e_max_violation:mean",
+   "e_min_violation:mean",
+   "loss:sum"
+  ],
+  "optim_metrics": {}
+ },
+ "after_8fb_b2_loss_mean": 0.008197439211471647,
+ "test3": {
+  "b2_before": {
+   "n": 4,
+   "all_loss_bit_identical": true,
+   "all_logprobs_bit_identical": true,
+   "metrics_identical": false,
+   "per_rep": [
+    {
+     "loss_mean": 0.004668860331548785,
+     "loss_mean_rel_diff": 0.0,
+     "max_rel_diff_example_loss": 0.0,
+     "median_rel_diff_example_loss": 0.0,
+     "n_examples_loss_differ": 0,
+     "n_logprob_entries_differ": 0,
+     "max_rel_diff_logprob_entry": 0.0,
+     "metrics_differ": [],
+     "metrics": {
+      "loss:sum": 0.14940353060956113,
+      "clock_cycle:unique": 169656.0,
+      "e_min_violation:mean": -1.0,
+      "e_frac_oversubscribed:mean": 0.2361653745174408,
+      "e_frac_with_tokens:mean": 0.7361654043197632,
+      "e_max_violation:mean": 11.227962493896484,
+      "e_max_violation:max": 15.0
+     }
+    },
+    {
+     "loss_mean": 0.004668860331548785,
+     "loss_mean_rel_diff": 0.0,
+     "max_rel_diff_example_loss": 0.0,
+     "median_rel_diff_example_loss": 0.0,
+     "n_examples_loss_differ": 0,
+     "n_logprob_entries_differ": 0,
+     "max_rel_diff_logprob_entry": 0.0,
+     "metrics_differ": [
+      "clock_cycle:unique"
+     ],
+     "metrics": {
+      "loss:sum": 0.14940353060956113,
+      "clock_cycle:unique": 3033740.0,
+      "e_frac_oversubscribed:mean": 0.2361653745174408,
+      "e_min_violation:mean": -1.0,
+      "e_max_violation:max": 15.0,
+      "e_max_violation:mean": 11.227962493896484,
+      "e_frac_with_tokens:mean": 0.7361654043197632
+     }
+    },
+    {
+     "loss_mean": 0.004668860331548785,
+     "loss_mean_rel_diff": 0.0,
+     "max_rel_diff_example_loss": 0.0,
+     "median_rel_diff_example_loss": 0.0,
+     "n_examples_loss_differ": 0,
+     "n_logprob_entries_differ": 0,
+     "max_rel_diff_logprob_entry": 0.0,
+     "metrics_differ": [
+      "clock_cycle:unique"
+     ],
+     "metrics": {
+      "e_min_violation:mean": -1.0,
+      "clock_cycle:unique": 3033755.0,
+      "e_frac_with_tokens:mean": 0.7361654043197632,
+      "e_frac_oversubscribed:mean": 0.2361653745174408,
+      "loss:sum": 0.14940353060956113,
+      "e_max_violation:mean": 11.227962493896484,
+      "e_max_violation:max": 15.0
+     }
+    },
+    {
+     "loss_mean": 0.004668860331548785,
+     "loss_mean_rel_diff": 0.0,
+     "max_rel_diff_example_loss": 0.0,
+     "median_rel_diff_example_loss": 0.0,
+     "n_examples_loss_differ": 0,
+     "n_logprob_entries_differ": 0,
+     "max_rel_diff_logprob_entry": 0.0,
+     "metrics_differ": [
+      "clock_cycle:unique"
+     ],
+     "metrics": {
+      "e_frac_with_tokens:mean": 0.7361654043197632,
+      "e_max_violation:max": 15.0,
+      "clock_cycle:unique": 169742.0,
+      "loss:sum": 0.14940353060956113,
+      "e_min_violation:mean": -1.0,
+      "e_max_violation:mean": 11.227962493896484,
+      "e_frac_oversubscribed:mean": 0.2361653745174408
+     }
+    }
+   ],
+   "n_logprob_entries": 5536
+  },
+  "fb_b1": {
+   "n": 4,
+   "all_loss_bit_identical": true,
+   "all_logprobs_bit_identical": true,
+   "metrics_identical": false,
+   "per_rep": [
+    {
+     "loss_mean": 0.01066469366196543,
+     "loss_mean_rel_diff": 0.0,
+     "max_rel_diff_example_loss": 0.0,
+     "median_rel_diff_example_loss": 0.0,
+     "n_examples_loss_differ": 0,
+     "n_logprob_entries_differ": 0,
+     "max_rel_diff_logprob_entry": 0.0,
+     "metrics_differ": [],
+     "metrics": {
+      "e_frac_with_tokens:mean": 0.73583984375,
+      "e_frac_oversubscribed:mean": 0.2360026091337204,
+      "clock_cycle:unique": 169658.0,
+      "e_max_violation:max": 15.0,
+      "e_min_violation:mean": -1.0,
+      "e_max_violation:mean": 11.214534759521484,
+      "loss:sum": 0.34127019718289375
+     }
+    },
+    {
+     "loss_mean": 0.01066469366196543,
+     "loss_mean_rel_diff": 0.0,
+     "max_rel_diff_example_loss": 0.0,
+     "median_rel_diff_example_loss": 0.0,
+     "n_examples_loss_differ": 0,
+     "n_logprob_entries_differ": 0,
+     "max_rel_diff_logprob_entry": 0.0,
+     "metrics_differ": [
+      "clock_cycle:unique"
+     ],
+     "metrics": {
+      "loss:sum": 0.34127019718289375,
+      "clock_cycle:unique": 3033742.0,
+      "e_min_violation:mean": -1.0,
+      "e_frac_with_tokens:mean": 0.73583984375,
+      "e_max_violation:max": 15.0,
+      "e_max_violation:mean": 11.214534759521484,
+      "e_frac_oversubscribed:mean": 0.2360026091337204
+     }
+    },
+    {
+     "loss_mean": 0.01066469366196543,
+     "loss_mean_rel_diff": 0.0,
+     "max_rel_diff_example_loss": 0.0,
+     "median_rel_diff_example_loss": 0.0,
+     "n_examples_loss_differ": 0,
+     "n_logprob_entries_differ": 0,
+     "max_rel_diff_logprob_entry": 0.0,
+     "metrics_differ": [
+      "clock_cycle:unique"
+     ],
+     "metrics": {
+      "loss:sum": 0.34127019718289375,
+      "clock_cycle:unique": 3033757.0,
+      "e_frac_oversubscribed:mean": 0.2360026091337204,
+      "e_frac_with_tokens:mean": 0.73583984375,
+      "e_min_violation:mean": -1.0,
+      "e_max_violation:mean": 11.214534759521484,
+      "e_max_violation:max": 15.0
+     }
+    },
+    {
+     "loss_mean": 0.01066469366196543,
+     "loss_mean_rel_diff": 0.0,
+     "max_rel_diff_example_loss": 0.0,
+     "median_rel_diff_example_loss": 0.0,
+     "n_examples_loss_differ": 0,
+     "n_logprob_entries_differ": 0,
+     "max_rel_diff_logprob_entry": 0.0,
+     "metrics_differ": [
+      "clock_cycle:unique"
+     ],
+     "metrics": {
+      "e_min_violation:mean": -1.0,
+      "e_max_violation:max": 15.0,
+      "e_frac_oversubscribed:mean": 0.2360026091337204,
+      "e_frac_with_tokens:mean": 0.73583984375,
+      "loss:sum": 0.34127019718289375,
+      "e_max_violation:mean": 11.214534759521484,
+      "clock_cycle:unique": 169744.0
+     }
+    }
+   ],
+   "n_logprob_entries": 5536
+  },
+  "b2_after": {
+   "n": 4,
+   "all_loss_bit_identical": false,
+   "all_logprobs_bit_identical": false,
+   "metrics_identical": false,
+   "per_rep": [
+    {
+     "loss_mean": 0.004872470791269734,
+     "loss_mean_rel_diff": 0.0,
+     "max_rel_diff_example_loss": 0.0,
+     "median_rel_diff_example_loss": 0.0,
+     "n_examples_loss_differ": 0,
+     "n_logprob_entries_differ": 0,
+     "max_rel_diff_logprob_entry": 0.0,
+     "metrics_differ": [],
+     "metrics": {
+      "e_min_violation:mean": -1.0,
+      "e_frac_oversubscribed:mean": 0.2364908903837204,
+      "e_max_violation:max": 15.0,
+      "e_frac_with_tokens:mean": 0.73681640625,
+      "loss:sum": 0.1559190653206315,
+      "e_max_violation:mean": 11.223326683044434,
+      "clock_cycle:unique": 169678.0
+     }
+    },
+    {
+     "loss_mean": 0.005326255724412476,
+     "loss_mean_rel_diff": 0.09313240706456631,
+     "max_rel_diff_example_loss": 1.5116063337673515,
+     "median_rel_diff_example_loss": 0.39058898903173095,
+     "n_examples_loss_differ": 32,
+     "n_logprob_entries_differ": 5536,
+     "max_rel_diff_logprob_entry": 109.19005198761113,
+     "metrics_differ": [
+      "e_frac_oversubscribed:mean",
+      "e_frac_with_tokens:mean",
+      "loss:sum",
+      "e_max_violation:mean",
+      "clock_cycle:unique"
+     ],
+     "metrics": {
+      "e_frac_with_tokens:mean": 0.7373046875,
+      "e_frac_oversubscribed:mean": 0.2369791716337204,
+      "e_min_violation:mean": -1.0,
+      "clock_cycle:unique": 3033746.0,
+      "e_max_violation:max": 15.0,
+      "e_max_violation:mean": 11.194003105163574,
+      "loss:sum": 0.17044018318119925
+     }
+    },
+    {
+     "loss_mean": 0.007563514214780298,
+     "loss_mean_rel_diff": 0.5522954449172379,
+     "max_rel_diff_example_loss": 2.8870865931574827,
+     "median_rel_diff_example_loss": 0.4722806547113523,
+     "n_examples_loss_differ": 32,
+     "n_logprob_entries_differ": 5536,
+     "max_rel_diff_logprob_entry": 841.8466741711478,
+     "metrics_differ": [
+      "e_frac_with_tokens:mean",
+      "loss:sum",
+      "e_max_violation:mean",
+      "clock_cycle:unique"
+     ],
+     "metrics": {
+      "loss:sum": 0.24203245487296954,
+      "e_max_violation:max": 15.0,
+      "e_frac_oversubscribed:mean": 0.2364908903837204,
+      "clock_cycle:unique": 3033761.0,
+      "e_frac_with_tokens:mean": 0.7374674677848816,
+      "e_max_violation:mean": 11.211584091186523,
+      "e_min_violation:mean": -1.0
+     }
+    },
+    {
+     "loss_mean": 0.008463735469376843,
+     "loss_mean_rel_diff": 0.7370520690532962,
+     "max_rel_diff_example_loss": 2.635772341608785,
+     "median_rel_diff_example_loss": 0.4343734283756569,
+     "n_examples_loss_differ": 32,
+     "n_logprob_entries_differ": 5536,
+     "max_rel_diff_logprob_entry": 467.0633818327191,
+     "metrics_differ": [
+      "e_frac_oversubscribed:mean",
+      "e_frac_with_tokens:mean",
+      "loss:sum",
+      "e_max_violation:mean",
+      "clock_cycle:unique"
+     ],
+     "metrics": {
+      "e_frac_with_tokens:mean": 0.7356771230697632,
+      "e_frac_oversubscribed:mean": 0.2355143278837204,
+      "clock_cycle:unique": 169748.0,
+      "loss:sum": 0.270839535020059,
+      "e_min_violation:mean": -1.0,
+      "e_max_violation:mean": 11.193099975585938,
+      "e_max_violation:max": 15.0
+     }
+    }
+   ],
+   "n_logprob_entries": 5536
+  },
+  "optim_metrics": [
+   {},
+   {},
+   {},
+   {}
+  ],
+  "fb_b1_vs_p12_forward": {
+   "n": 1,
+   "all_loss_bit_identical": true,
+   "all_logprobs_bit_identical": true,
+   "metrics_identical": false,
+   "per_rep": [
+    {
+     "loss_mean": 0.01066469366196543,
+     "loss_mean_rel_diff": 0.0,
+     "max_rel_diff_example_loss": 0.0,
+     "median_rel_diff_example_loss": 0.0,
+     "n_examples_loss_differ": 0,
+     "n_logprob_entries_differ": 0,
+     "max_rel_diff_logprob_entry": 0.0,
+     "metrics_differ": [
+      "clock_cycle:unique"
+     ],
+     "metrics": {
+      "e_frac_with_tokens:mean": 0.73583984375,
+      "e_frac_oversubscribed:mean": 0.2360026091337204,
+      "clock_cycle:unique": 169658.0,
+      "e_max_violation:max": 15.0,
+      "e_min_violation:mean": -1.0,
+      "e_max_violation:mean": 11.214534759521484,
+      "loss:sum": 0.34127019718289375
+     }
+    }
+   ],
+   "n_logprob_entries": 5536
+  },
+  "b2_after_spread_over_change": 1.9025220004705767
+ },
+ "accumulation_check": {
+  "b2_after_8fb_then_step": 0.008197439211471647,
+  "b2_after_1fb_then_step": [
+   0.004872470791269734,
+   0.005326255724412476,
+   0.007563514214780298,
+   0.008463735469376843
+  ],
+  "b2_before_step": 0.004668860331548785
+ },
+ "test4": {
+  "dtypes": [
+   "F32"
+  ],
+  "loss_identical": true,
+  "loss_max_rel_diff": 0.0,
+  "metrics": [
+   {
+    "clock_cycle:unique": 169764.0,
+    "e_max_violation:mean": 11.29913330078125,
+    "e_frac_oversubscribed:mean": 0.2415364682674408,
+    "e_max_violation:max": 15.0,
+    "e_frac_with_tokens:mean": 0.7535807490348816,
+    "e_min_violation:mean": -1.0,
+    "loss:sum": 171.25764393806458
+   },
+   {
+    "clock_cycle:unique": 3033803.0,
+    "e_max_violation:mean": 11.29913330078125,
+    "e_min_violation:mean": -1.0,
+    "e_max_violation:max": 15.0,
+    "e_frac_with_tokens:mean": 0.7535807490348816,
+    "e_frac_oversubscribed:mean": 0.2415364682674408,
+    "loss:sum": 171.25764393806458
+   }
+  ],
+  "A_all": {
+   "n_tensors": 217,
+   "n_entries": 32016384,
+   "frac_entries_equal": 1.0,
+   "rel_fro_diff": 0.0
+  },
+  "B_all": {
+   "n_tensors": 217,
+   "n_entries": 60762624,
+   "frac_entries_equal": 0.3084641143871601,
+   "rel_fro_diff": 0.07901566041480274,
+   "rel_fro_diff_g": 0.07900225564143269,
+   "u_max": 0.05279029083251953,
+   "sign_flips": 1271606,
+   "per_tensor_rel_fro_diff_range": [
+    0.0,
+    0.14452044243205503
+   ]
+  },
+  "B_loop_6_17": {
+   "n_tensors": 108,
+   "n_entries": 29577216,
+   "frac_entries_equal": 0.14894626999376817,
+   "rel_fro_diff": 0.07732477528490082,
+   "rel_fro_diff_g": 0.07731960564115829,
+   "u_max": 0.05279029083251953,
+   "sign_flips": 707866,
+   "per_tensor_rel_fro_diff_range": [
+    0.04165954940092853,
+    0.1011608407852291
+   ]
+  },
+  "B_other_layers": {
+   "n_tensors": 108,
+   "n_entries": 29577216,
+   "frac_entries_equal": 0.43038131107403754,
+   "rel_fro_diff": 0.10334825996234523,
+   "rel_fro_diff_g": 0.10335445710239423,
+   "u_max": 0.01828445243835449,
+   "sign_flips": 563740,
+   "per_tensor_rel_fro_diff_range": [
+    0.0,
+    0.14452044243205503
+   ]
+  },
+  "B_lm_head": {
+   "n_tensors": 1,
+   "n_entries": 1608192,
+   "frac_entries_equal": 1.0,
+   "rel_fro_diff": 0.0,
+   "rel_fro_diff_g": 0.0,
+   "u_max": 0.009067446708679198,
+   "sign_flips": 0,
+   "per_tensor_rel_fro_diff_range": [
+    0.0,
+    0.0
+   ]
+  },
+  "B_prelude_0_5": {
+   "n_tensors": 54,
+   "n_entries": 14788608,
+   "frac_entries_equal": 0.09189593773802104,
+   "rel_fro_diff": 0.11076483237101926,
+   "rel_fro_diff_g": 0.1107745559422285,
+   "u_max": 0.01828445243835449,
+   "sign_flips": 496981,
+   "per_tensor_rel_fro_diff_range": [
+    0.07755591122764313,
+    0.14452044243205503
+   ]
+  },
+  "B_coda_18_23": {
+   "n_tensors": 54,
+   "n_entries": 14788608,
+   "frac_entries_equal": 0.768866684410054,
+   "rel_fro_diff": 0.022343274712572275,
+   "rel_fro_diff_g": 0.022309659991446837,
+   "u_max": 0.01429275608062744,
+   "sign_flips": 66759,
+   "per_tensor_rel_fro_diff_range": [
+    0.0,
+    0.06756924276182422
+   ]
+  },
+  "B_attn_loop": {
+   "n_tensors": 72,
+   "n_entries": 1044480,
+   "frac_entries_equal": 0.004139859068627451,
+   "rel_fro_diff": 0.07305375915896908,
+   "rel_fro_diff_g": 0.07306175773041007,
+   "u_max": 0.027488641738891602,
+   "sign_flips": 23176,
+   "per_tensor_rel_fro_diff_range": [
+    0.04165954940092853,
+    0.09485865612310072
+   ]
+  },
+  "B_attn_other": {
+   "n_tensors": 72,
+   "n_entries": 1044480,
+   "frac_entries_equal": 0.34963331035539214,
+   "rel_fro_diff": 0.09979446811795789,
+   "rel_fro_diff_g": 0.09978087565365919,
+   "u_max": 0.01828445243835449,
+   "sign_flips": 20017,
+   "per_tensor_rel_fro_diff_range": [
+    0.0,
+    0.14452044243205503
+   ]
+  },
+  "B_mlp_loop": {
+   "n_tensors": 36,
+   "n_entries": 28532736,
+   "frac_entries_equal": 0.15424710760300028,
+   "rel_fro_diff": 0.0833870871327405,
+   "rel_fro_diff_g": 0.08336159445937756,
+   "u_max": 0.05279029083251953,
+   "sign_flips": 684690,
+   "per_tensor_rel_fro_diff_range": [
+    0.06692540628078766,
+    0.1011608407852291
+   ]
+  },
+  "B_mlp_other": {
+   "n_tensors": 36,
+   "n_entries": 28532736,
+   "frac_entries_equal": 0.43333720257321273,
+   "rel_fro_diff": 0.10945434096621419,
+   "rel_fro_diff_g": 0.10949803834215878,
+   "u_max": 0.011796677589416504,
+   "sign_flips": 543723,
+   "per_tensor_rel_fro_diff_range": [
+    0.0,
+    0.1274070195718765
+   ]
+  },
+  "pooled_entrywise_rel": {
+   "loop": {
+    "n_sampled": 6065663,
+    "frac_zero": 0.0049086143262684345,
+    "q0.5": 0.08015084639191628,
+    "q0.9": 0.4248788982629777,
+    "q0.99": 1.461538553237915,
+    "q0.999": 1.9298248368501658
+   },
+   "other": {
+    "n_sampled": 6265664,
+    "frac_zero": 0.37055832147598267,
+    "q0.5": 0.07812166213989258,
+    "q0.9": 0.4294135123491303,
+    "q0.99": 1.467105747461319,
+    "q0.999": 1.9296298210620868
+   }
+  },
+  "per_layer_rel_fro_diff": [
+   0.11702704607765259,
+   0.10474873206658698,
+   0.11051350824627335,
+   0.11418151277246584,
+   0.11784200398551355,
+   0.10267573665114756,
+   0.07215590325935045,
+   0.08061159874105654,
+   0.09432275062237663,
+   0.08790830418247042,
+   0.08103923984944356,
+   0.08049400995233827,
+   0.07805686288393693,
+   0.07330977196764504,
+   0.0694338633108058,
+   0.07050268620708632,
+   0.06584749548701983,
+   0.06420722265006905,
+   0.05957151422425415,
+   0.029209946357775022,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "per_layer_rel_fro_diff_attn": [
+   0.11469289565678988,
+   0.10068652897562007,
+   0.11006638691217534,
+   0.10744871929068434,
+   0.11849184270502308,
+   0.10298662379860439,
+   0.06898788687407273,
+   0.07640523258944043,
+   0.09222238625473961,
+   0.0824592654576066,
+   0.07532546181042524,
+   0.07167886626521996,
+   0.07446892763108608,
+   0.07191240830215603,
+   0.06590366545060543,
+   0.06720831649666484,
+   0.05493328079324248,
+   0.05850959791078846,
+   0.05579130181063295,
+   0.024739456828416707,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "per_layer_rel_fro_diff_mlp": [
+   0.12073600373022018,
+   0.11331510795887778,
+   0.11133686703770526,
+   0.12274506794921952,
+   0.11697159233814809,
+   0.10213554451953383,
+   0.08618948850406354,
+   0.09298539736487128,
+   0.09916356261092932,
+   0.09403177870334496,
+   0.08589395236529188,
+   0.09302851312929616,
+   0.0842972243397209,
+   0.07512764192360734,
+   0.07252034402486458,
+   0.07457092583086163,
+   0.07502003200335922,
+   0.07028635149750878,
+   0.06537326009786504,
+   0.0415183784468447,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ]
+ }
+}

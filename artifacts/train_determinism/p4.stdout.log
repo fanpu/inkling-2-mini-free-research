@@ -1,0 +1,8 @@
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[p4] client 0 done, loss_mean 5.351801373064518
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.PAUSED_RATE_LIMIT reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[p4] client 1 done, loss_mean 5.351801373064518

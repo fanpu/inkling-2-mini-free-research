@@ -1,0 +1,40 @@
+  [queue] Model creation: QueueState.ACTIVE reason=None
+[det_regen_s150] client ready 10s
+  [queue] Training: QueueState.ACTIVE reason=None
+[det_regen_s150] step 1 loss 5.146 k4:5.15 36.6s
+[det_regen_s150] step 2 loss 3.241 k4:3.24 11.5s
+[det_regen_s150] step 3 loss 3.254 k4:3.25 9.8s
+[det_regen_s150] step 5 loss 3.132 k4:3.13 9.1s
+[det_regen_s150] step 10 loss 3.110 k4:3.11 9.1s
+[det_regen_s150] step 15 loss 3.177 k4:3.18 8.2s
+[det_regen_s150] step 20 loss 3.137 k4:3.14 10.8s
+[det_regen_s150] step 25 loss 3.245 k4:3.25 7.5s
+[det_regen_s150] step 30 loss 3.215 k4:3.22 8.7s
+[det_regen_s150] step 35 loss 3.206 k4:3.21 9.3s
+[det_regen_s150] step 40 loss 3.184 k4:3.18 9.6s
+[det_regen_s150] step 45 loss 3.017 k4:3.02 8.6s
+[det_regen_s150] step 50 loss 3.215 k4:3.22 10.2s
+[det_regen_s150] step 55 loss 3.260 k4:3.26 16.7s
+[det_regen_s150] step 60 loss 3.239 k4:3.24 15.2s
+[det_regen_s150] step 65 loss 2.964 k4:2.96 9.9s
+[det_regen_s150] step 70 loss 2.994 k4:2.99 55.6s
+[det_regen_s150] step 75 loss 1.884 k4:1.88 13.7s
+[det_regen_s150] step 80 loss 1.288 k4:1.29 12.7s
+[det_regen_s150] step 85 loss 1.371 k4:1.37 9.8s
+[det_regen_s150] step 90 loss 1.132 k4:1.13 29.6s
+[det_regen_s150] step 95 loss 0.659 k4:0.66 11.3s
+[det_regen_s150] step 100 loss 0.291 k4:0.29 9.7s
+[det_regen_s150] step 105 loss 0.065 k4:0.06 9.5s
+[det_regen_s150] step 110 loss 0.085 k4:0.08 11.4s
+[det_regen_s150] step 115 loss 0.060 k4:0.06 11.6s
+[det_regen_s150] step 120 loss 0.026 k4:0.03 9.6s
+[det_regen_s150] step 125 loss 0.043 k4:0.04 9.6s
+[det_regen_s150] step 130 loss 0.007 k4:0.01 10.6s
+[det_regen_s150] step 135 loss 0.017 k4:0.02 10.5s
+[det_regen_s150] step 140 loss 0.011 k4:0.01 9.5s
+[det_regen_s150] step 145 loss 0.332 k4:0.33 11.0s
+[det_regen_s150] step 150 loss 0.005 k4:0.01 10.5s
+[det_regen_s150] eval@150 k1:0.03 k4:1.00 reverse:0.57 rev_fy:0.40 (33s)
+[det_regen_s150] final export 41s
+[regen] {"steps_run": 150, "wall_seconds": 1923.5, "step_seconds_mean": 12.205104123751322, "step_seconds_median": 10.231916189193726}
+[regen] state tinker://138b7104-a35d-5c26-8ee2-b89d87c4b041:train:0/weights/det_regen_s150-s150 WeightsInfoResponse(base_model='thinkingmachines/Inkling-2-Mini:peft:65536:free', optimizer_config=AdamOptimizerConfig(type='adamw'), is_lora=True, lora_rank=8, train_unembed=True, train_mlp=True, train_attn=True)

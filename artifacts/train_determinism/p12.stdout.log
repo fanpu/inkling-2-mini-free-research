@@ -1,0 +1,19 @@
+  [queue] Model creation: QueueState.ACTIVE reason=None
+  [queue] Training: QueueState.ACTIVE reason=None
+[p12] forward 0 loss_mean 0.01066469366196543
+[p12] forward 1 loss_mean 0.01066469366196543
+[p12] forward 2 loss_mean 0.01066469366196543
+[p12] forward 3 loss_mean 0.01066469366196543
+[p12] forward 4 loss_mean 0.01066469366196543
+[p12] forward 5 loss_mean 0.01066469366196543
+[p12] forward 6 loss_mean 0.01066469366196543
+[p12] forward 7 loss_mean 0.01066469366196543
+[p12] fb 0 loss_mean 0.01066469366196543
+[p12] fb 1 loss_mean 0.01066469366196543
+[p12] fb 2 loss_mean 0.01066469366196543
+[p12] fb 3 loss_mean 0.01066469366196543
+[p12] fb 4 loss_mean 0.01066469366196543
+[p12] fb 5 loss_mean 0.01066469366196543
+[p12] fb 6 loss_mean 0.01066469366196543
+[p12] fb 7 loss_mean 0.01066469366196543
+[p12] after 8 fb + step, batch-2 loss 0.0081974392114716466

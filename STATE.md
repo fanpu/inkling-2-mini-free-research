@@ -42,6 +42,9 @@ Details and sources are in the notes. Each line here has been checked by a scrip
 - The collapse scaled the adapter up by 2.0 to 3.0 in every layer from 0 to 17 and by 1.11 in layers 18 to 23. Attention grew 2.66 against 1.91 for experts (note 14).
 - The sampler is deterministic. 2880 identical sampling requests on the untuned model (6 conditions, 20 prompts, 8 repeats, 3 request modes) returned bit-identical top-20 log-probabilities, including calls with no prefix-cache hit. So forward-pass jitter does not grow with hop count because there is none. The nondeterminism of training replays comes from the training path, which is untested (note 16).
 - Looped attention adapters are not closer to rank one than those of layers 0 to 5 (effective rank about 4.2 against 4.3 of 8, seed gap about 0.3). Layers 18 to 23 are far more rank-one (about 2.5). Hop count shows no effect. The lasting collapse lowered loop effective rank from 4.50 to 3.86 with no precursor at step 150. Singular values exist only for attention modules (note 15).
+- The training nondeterminism is in the backward pass. From one saved state, `forward` and `forward_backward` losses repeat bit for bit (8 calls each, 5536 positions). After one update, the loss on a fixed second batch differs by up to 74% across 4 reloads. Two gradient readouts from identical fresh clients have identical loss and identical A, and B (the gradient image) differs by 7.9% in relative Frobenius norm, with 2.1% of entries flipping sign (note 17).
+- The gradient noise grows toward the input and is not larger in the loop. It is zero in layers 20 to 23 and `lm_head`, 2.9% in layer 19, 2.2% over layers 18 to 23, 7.7% over the loop and 11.1% over layers 0 to 5 (note 17). Note 04's 6 to 8% readout disagreement is of the same size and may be this noise.
+- Saved Tinker states expire. The harness saved with a 24 h TTL, so the step-150 state behind note 14 is gone. A regenerated step-150 state (30-day TTL, path in note 17) is a different state.
 - In the pure-chain scalar model, looping multiplies the gradient by $K w_0^{K-1}$ and the sharpness by its square, and scale-free optimizers hide this in weight space (note 03).
 
 ## Unverified or unknown
@@ -61,8 +64,8 @@ Details and sources are in the notes. Each line here has been checked by a scrip
 ## Next actions
 
 1. **H2 cannot be tested with the tools available.** Module-group switches cannot separate looped from unlooped layers, since both groups put about 0.92 of their update in the loop (note 13, D-027).
-2. **Late instability in SGD mode.** Note 14 has one run per arm. Repeat the clip and half-rate arms to see whether they prevent collapse or only make it rarer. Use gradient clipping in any SGD-mode run past 150 steps (D-029).
-3. **Numerical probes.** Sampler jitter (note 16) and adapter conditioning (note 15) are done. Open: where the training path becomes nondeterministic (repeat `forward` on a training client with a fixed state), and precision in the toy model.
+2. **Late instability in SGD mode.** Note 14 has one run per arm. Repeat the exact, clip and half-rate arms from the regenerated step-150 state as a self-contained set, since the original state expired. Use gradient clipping in any SGD-mode run past 150 steps (D-029).
+3. **Numerical probes.** Sampler jitter (note 16) and adapter conditioning (note 15) are done. The training noise is located in the backward pass (note 17). Open: its mechanism, and precision in the toy model.
 4. **Dimuon step rule.** Still unknown beyond step one.
 5. **Orientation page.** Current through Step 17 (250-step runs and the collapse replay).
 
@@ -80,7 +83,7 @@ Details and sources are in the notes. Each line here has been checked by a scrip
 - `notes/12_e2_single_condition.md` and `scripts/13_e2_single_condition.py` are the single-condition runs.
 - `notes/13_edge_by_module.md` and `scripts/14_edge_by_module.py` are the stability-edge probes.
 - `scripts/15_single_condition_long.py` runs the single conditions to 250 steps (results in note 12). `notes/14_late_collapse_replay.md` and `scripts/16_collapse_replay.py` replay the late collapse from a saved state.
-- `notes/15_adapter_conditioning.md` with `scripts/17`, and `notes/16_forward_jitter.md` with `scripts/18`, are the numerical probes.
+- `notes/15_adapter_conditioning.md` with `scripts/17`, and `notes/16_forward_jitter.md` with `scripts/18`, are the numerical probes. `notes/17_train_determinism.md` with `scripts/19` locates the training nondeterminism.
 - `notes/lit/01` to `04` are sub-agent literature and documentation reviews (see D-014).
 - `scripts/00_probe_free_tier.py`, `scripts/01_inspect_probe.py`, `scripts/02_looped_abx_toy.py`.
 - `docs/orientation.html` is the source of the human-facing orientation page, published privately at https://claude.ai/artifact/RNJnoBSSA7htrQbjwZVWhm. Republish to that URL after editing. It follows the owner's explainer rules: one 700px column, numbered steps with one idea each, KaTeX math (MathML output), live interactives with a reset, then summary, misconceptions, blind spots and sources.

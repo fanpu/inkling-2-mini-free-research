@@ -94,3 +94,6 @@ Append-only chronological record of key architectural, experimental, and tooling
 
 - **D-029 — Results are compared against rerun noise, and long SGD-mode runs use clipping:**
   The service is not deterministic (notes 12 and 14), so a difference counts only if it exceeds the spread between reruns with identical seeds, not only between seeds. SGD mode at effective rate 2.9e-4 can collapse after convergence (note 14), so runs past 150 steps set `grad_clip_norm` and exports after a loss above 2 are excluded.
+
+- **D-030 — Gradients on Tinker are treated as noisy at about 8%:**
+  Identical gradient computations differ by 7.9% in relative norm while losses match bit for bit (note 17). Any per-layer gradient comparison needs repeats, and single-readout differences under about 10% are not interpreted. States that later runs depend on are saved with a long TTL.
