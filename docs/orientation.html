@@ -67,8 +67,8 @@ math { font-size: 1.05em; } math[display="block"] { margin: 0.3rem 0; overflow-x
 <p class="lede">Inkling 2 Mini runs its middle 12 layers three times per token, reusing the same weights each time. We want to know how that reuse changes training when we fine-tune the model. This page teaches the ideas from scratch, then reports what we have measured and decided so far.</p>
 
 <div class="panel status">
-  <div><b>Where we are.</b> The feasibility probes are done, and so are three training pilots, two controls, runs that train on one hop count at a time with a second random seed, probes of what sets the stability edge, 250-step runs, a replay of a late collapse, a search for where the service's numerical noise comes from, a four-run repeat of that replay, a probe of the batch that spikes most often and a toy model of rounding in a shared weight. Each of our three hypotheses now has a first answer, summed up in the section after Step 21.</div>
-  <div><b>Main findings so far.</b> The gradient is about two times larger in the looped layers once a steady trend with depth is removed (Step 9), and at the start 0.95 of it sits in the loop whatever the task depth (Step 10). All three optimizers learn the task. AdamW and Dimuon spread the trained adapter evenly over the layers and make the model take 2 to 4 hops on every prompt (Step 11). SGD mode keeps the gradient's shape, with 0.95 of the adapter in the loop, and keeps one-hop lookups, but in short probes it collapses above an effective rate between \(5 \times 10^{-4}\) and \(8.7 \times 10^{-4}\) (Step 13). A low-rate AdamW control is still nearly flat (Step 14). Adapters trained on four hops and on two hops have the same looped share to within the noise between seeds, though the four-hop ones put more weight in the middle of the loop (Step 15). The stability edge tracks the total size of the first update, which cannot tell whether the loop sets it (Step 16). Run to convergence, the four-hop adapters hold 0.128 to 0.168 more of their looped weight mid-loop, though no matched-size comparison can say why. One of them collapsed at step 184 at our working rate, and the training service does not repeat a run exactly (Step 17). The forward pass and loss repeat bit for bit, but two gradient computations on the same batch differ by 7.9%, growing toward the input and no larger in the loop than its depth predicts (Step 18). Repeated with four runs per arm from a regenerated state, the replay did not collapse in any of 12 runs, and the clipped, half-rate and unchanged arms spiked about equally (Step 19). The batch that spiked in 11 of those 12 runs is high because of one example, which the model answers with the letter after three arrows instead of four. Across steps 151 to 250 the top 1% of examples carry 0.63 of the loss, and in all 32 the strongest wrong letter is the three-arrow one (Step 20). In a linear toy, a shared weight's gradient is as precise as the same terms kept separate unless its per-pass terms cancel, and generic loops cancelled little (Step 21). Step 15 rests on two seeds and most other results on one run per setting, so these suggest rather than establish.</div>
+  <div><b>Where we are.</b> The feasibility probes are done, and so are three training pilots, two controls, runs that train on one hop count at a time with a second random seed, probes of what sets the stability edge, 250-step runs, a replay of a late collapse, a search for where the service's numerical noise comes from, a four-run repeat of that replay, a probe of the batch that spikes most often, a toy model of rounding in a shared weight and a probe of which wrong letter each model gives at each hop count. Each of our three hypotheses now has a first answer, summed up in the section after Step 22.</div>
+  <div><b>Main findings so far.</b> The gradient is about two times larger in the looped layers once a steady trend with depth is removed (Step 9), and at the start 0.95 of it sits in the loop whatever the task depth (Step 10). All three optimizers learn the task. AdamW and Dimuon spread the trained adapter evenly over the layers and make the model take 2 to 4 hops on every prompt (Step 11). SGD mode keeps the gradient's shape, with 0.95 of the adapter in the loop, and keeps one-hop lookups, but in short probes it collapses above an effective rate between \(5 \times 10^{-4}\) and \(8.7 \times 10^{-4}\) (Step 13). A low-rate AdamW control is still nearly flat (Step 14). Adapters trained on four hops and on two hops have the same looped share to within the noise between seeds, though the four-hop ones put more weight in the middle of the loop (Step 15). The stability edge tracks the total size of the first update, which cannot tell whether the loop sets it (Step 16). Run to convergence, the four-hop adapters hold 0.128 to 0.168 more of their looped weight mid-loop, though no matched-size comparison can say why. One of them collapsed at step 184 at our working rate, and the training service does not repeat a run exactly (Step 17). The forward pass and loss repeat bit for bit, but two gradient computations on the same batch differ by 7.9%, growing toward the input and no larger in the loop than its depth predicts (Step 18). Repeated with four runs per arm from a regenerated state, the replay did not collapse in any of 12 runs, and the clipped, half-rate and unchanged arms spiked about equally (Step 19). The batch that spiked in 11 of those 12 runs is high because of one example, which the model answers with the letter after three arrows instead of four. Across steps 151 to 250 the top 1% of examples carry 0.63 of the loss, and in all 32 the strongest wrong letter is the three-arrow one (Step 20). In a linear toy, a shared weight's gradient is as precise as the same terms kept separate unless its per-pass terms cancel, and generic loops cancelled little (Step 21). On fresh examples for \(k = 1\) to 6, the \(k = 4\) adapter answers the four-hop letter whenever \(k \ge 3\) and the untuned model mostly stops after one or two hops, so one hop short is the nearest wrong answer of a fixed hop count, not a general habit of the loop (Step 22). Step 15 rests on two seeds and most other results on one run per setting, so these suggest rather than establish.</div>
   <div><b>Correction from the review.</b> The model's three passes are not simply chained. Each pass restarts from the same input and receives a gated message from the previous pass. Step 6 explains this and Step 8 gives the revised prediction.</div>
   <div><b>Blocked.</b> Uploading an edited adapter is disabled on this account, so the planned perturbation test is cancelled. Training clients also have to run one at a time. Every run uses the free model.</div>
 </div>
@@ -101,6 +101,7 @@ math { font-size: 1.05em; } math[display="block"] { margin: 0.3rem 0; overflow-x
   <li>Repeating the replay, the collapse does not come back.</li>
   <li>The late spikes are a few examples answered one hop short.</li>
   <li>In a toy loop, sharing weights hurts precision only when the passes cancel.</li>
+  <li>The trained adapter takes four hops whatever the prompt asks.</li>
 </ol>
 <p>After the steps come where the three hypotheses stand, what we will do next, a summary, decisions, common misconceptions and blind spots.</p>
 
@@ -926,7 +927,7 @@ $$\Delta\theta \approx -\frac{\eta}{\epsilon}\,\hat m.$$
 
 <h2><span class="step">Step 15</span>Does a deeper task move weight into the loop?</h2>
 <p>Steps 11 to 14 trained every adapter on a mix of \(k = 2, 3, 4\). One adapter then serves all three depths, so it cannot show whether depth changes where weight lands. This step trains one adapter per task and compares them.</p>
-<p>The question is our third hypothesis, H3 for short. It says that as the hop count rises, a larger share of adapter weight lands in the looped layers, more than the reverse-lookup control produces. The reverse control is hard but needs only one lookup. The section after Step 21 lists all three hypotheses.</p>
+<p>The question is our third hypothesis, H3 for short. It says that as the hop count rises, a larger share of adapter weight lands in the looped layers, more than the reverse-lookup control produces. The reverse control is hard but needs only one lookup. The section after Step 22 lists all three hypotheses.</p>
 <p>Every run uses SGD mode from Step 12 at \(\eta_{\text{eff}} = 2.9 \times 10^{-4}\), rank 8, batches of 32 and no weight decay. Each trains for exactly 100 steps with early stopping off, so the adapters are compared after equal training. One adapter trains on \(k = 2\) only, one on \(k = 4\) only and one on reverse lookup only.</p>
 <p>The \(k = 2\) and \(k = 4\) adapters were each trained twice, with LoRA seeds 0 and 1. The <em>LoRA seed</em> is the random seed that draws the starting \(A\) matrices. The training data are the same for both seeds. The reverse adapter has seed 0 only.</p>
 
@@ -1575,7 +1576,7 @@ $$x \;\to\; y \;\to\; o \;\to\; u \;\to\; z$$
 <p>The correct answer is \(T^4(x) = z\). The model gives \(u = T^3(x)\), the letter after three arrows, a log-probability of \(-0.006\), and \(z\) gets \(-8.63\). So it is nearly certain of the letter one arrow before the answer. The second-highest example of the batch, with path \(u \to c \to r \to j \to m\) and loss 0.768, makes the same error and puts \(-0.627\) on \(j = T^3(u)\). The batch of step 195, the second most frequent spike in Step 19, is the same in kind. Two examples carry most of its loss, and the model answers both with the three-arrow letter.</p>
 
 <h3>The same error across the run</h3>
-<p>Over all 3200 examples of steps 151 to 250, the 32 highest-loss examples (the top 1%, loss at least 0.411) carry 0.63 of the total loss. Only 19 examples have a loss above \(\ln 2\), and in 43 of the 100 batches a single example carries more than half the batch loss. We read the model's 20 most likely letters at the answer for 96 examples, all 64 of batches 185 and 195 and the next 32 highest-loss ones. In all 32 of the top 1% the strongest wrong letter is \(T^3(x)\), and in 19 of them it is the model's first choice. These are three-hop answers to a four-hop question, not random letters or overshoots.</p>
+<p>Over all 3200 examples of steps 151 to 250, the 32 highest-loss examples (the top 1%, loss at least 0.411) carry 0.63 of the total loss. Only 19 examples have a loss above \(\ln 2\), and in 43 of the 100 batches a single example carries more than half the batch loss. We read the model's 20 most likely letters at the answer for 96 examples, all 64 of batches 185 and 195 and the next 32 highest-loss ones. In all 32 of the top 1% the strongest wrong letter is \(T^3(x)\), and in 19 of them it is the model's first choice. These are three-hop answers to a four-hop question, not random letters or overshoots. Step 22 checks whether the model generally stops a hop early, and finds it does not.</p>
 <p>The loss belongs to the example, not to its batch. Batch 185 forwarded in reverse order gave all 32 losses bit for bit the same. Its four highest-loss examples gave the same losses inside the step-151 batch, and its first eight gave the same losses when forwarded alone.</p>
 <p>Nothing simple predicts which examples are hard. We compared each example's loss with 14 descriptors of its puzzle, such as the cycle length through the start letter, where each looked-up line sits in the shuffled table, and whether hops land on neighbouring letters of the alphabet. The largest Spearman correlation in absolute value was 0.14, for the mean table line of the four lookups. That explains little of the ranking, and the step-185 example sits below the top-1% mean on it (11.5 against 13.60).</p>
 <p>The batches that are high at step 150 also tend to be high in the replays. Over the 100 steps, the Spearman correlation between the step-150 batch mean and the replay loss averaged over the 12 runs of Step 19 is 0.40 (permutation p = 0.001).</p>
@@ -1625,6 +1626,223 @@ $$r = D_K(\phi) = \left\lvert \frac{\sin(K\phi/2)}{K \sin(\phi/2)} \right\rvert,
 <p class="note">What this does not show. This is a linear toy with 16 dimensions, and it implies little about the real model. The real loop has residual connections, nonlinearities, normalisation, attention, the gated message of Step 6 and LoRA factors in place of a full matrix. Rounding is deterministic, so it gives the same wrong answer every time and cannot by itself explain why two identical gradient computations differ by 7.9% (Step 18). That needs a source that changes between runs. Looping can only rescale such noise. In Step 18 the loop was no noisier than its depth. That fits \(r\) not being small, but does not show it. And \(r\) cannot be measured on Tinker, which does not expose the per-pass terms. A local copy of a looped block would give it directly.</p>
 <p class="take">Takeaway. In a linear toy, a shared weight's gradient is as precise as the same terms kept separate unless its per-pass terms cancel, and then its error grows as \(1/r\). Generic loops kept \(r\) between 0.39 and 1. Noise that travels back through the layers grows as \(\sqrt{m}\), and the loop sits where its depth puts it. Whether the real loop cancels is unknown.</p>
 
+<h2><span class="step">Step 22</span>The trained adapter takes four hops whatever the prompt asks</h2>
+<p>Step 20 found that the late spikes are examples answered one hop short. That could point at the loop. Inkling 2 Mini runs layers 6 to 17 three times, and if each pass did about one hop, stopping a hop early might be how the model usually fails. So we asked the untuned model and the trained adapter every hop count from 1 to 6 and recorded which letter on the path each one gives.</p>
+<p>We drew 300 fresh examples for each \(k\), with a seed used neither for evaluation nor for training. The trained model is the regenerated step-150 state of Steps 18 to 20, trained on \(k = 4\) only. Before use it reproduced the step-185 log-probability of Step 20, \(-8.627\), bit for bit. Each example was scored once, reading the model's 20 most likely tokens at the answer. The path \(x, T(x), \dots, T^k(x)\) never repeats a letter. An example's <em>top wrong letter</em> is its most likely letter other than the answer, and we sort it by where it sits on the path. A uniform guess over the 25 wrong letters would give the one-hop-short letter \(T^{k-1}(x)\) a share of \(1/25 = 0.04\) of errors, and the same to the one-hop-long letter \(T^{k+1}(x)\). When the cycle through \(x\) has exactly \(k + 1\) letters, \(T^{k+1}(x) = x\) and two categories name the same letter. Those 8 to 16 examples per \(k\) are left out of the error shares.</p>
+
+<details><summary>Pause and predict. The trained model answers four-hop questions correctly. Asked for five hops, what does it answer?</summary>
+<p>The four-hop letter \(T^4(x)\), in all 286 of its errors. That is one hop short, but only because it takes four hops on every prompt from \(k = 3\) on.</p></details>
+
+<div class="panel">
+  <p class="try">Read the chart. Each row is a requested hop count \(k\), and each column the hop \(j\) of the letter the model rates most likely. A cell gives the share of that row's examples, and a darker cell is a larger share. The outlined cell is the correct answer \(T^k(x)\). The last column is any letter seven or more hops on, or off the path.</p>
+<svg viewBox="0 0 660 462" role="img" aria-label="Share of examples whose most likely letter is T^j(x), for each requested hop count k from 1 to 6. The untuned model answers T^1 or T^2 for most k from 2 on. The model trained on k = 4 answers T^4 for every k from 3 to 6, T^4 or T^3 at k = 2, and T^3 or T^2 at k = 1">
+<text x="120" y="18" style="fill:var(--fg);font-weight:600">Untuned model</text>
+<text x="153.1" y="40" text-anchor="middle">0</text>
+<text x="219.4" y="40" text-anchor="middle">1</text>
+<text x="285.6" y="40" text-anchor="middle">2</text>
+<text x="351.9" y="40" text-anchor="middle">3</text>
+<text x="418.1" y="40" text-anchor="middle">4</text>
+<text x="484.4" y="40" text-anchor="middle">5</text>
+<text x="550.6" y="40" text-anchor="middle">6</text>
+<text x="616.9" y="40" text-anchor="middle">other</text>
+<text x="110" y="65.5" text-anchor="end">k = 1 (224)</text>
+<rect x="121.0" y="49" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="187.2" y="49" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.992"/>
+<text x="219.4" y="65.5" text-anchor="middle" style="fill:var(--panel)">0.99</text>
+<rect x="253.5" y="49" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.068"/>
+<text x="285.6" y="65.5" text-anchor="middle" style="fill:var(--fg)">0.01</text>
+<rect x="319.8" y="49" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="386.0" y="49" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="452.2" y="49" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="518.5" y="49" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="584.8" y="49" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="187.2" y="49" width="64.2" height="24" rx="2" fill="none" style="stroke:var(--fg)" stroke-width="2"/>
+<text x="110" y="91.5" text-anchor="end">k = 2 (233)</text>
+<rect x="121.0" y="75" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="187.2" y="75" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.617"/>
+<text x="219.4" y="91.5" text-anchor="middle" style="fill:var(--panel)">0.59</text>
+<rect x="253.5" y="75" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.391"/>
+<text x="285.6" y="91.5" text-anchor="middle" style="fill:var(--fg)">0.35</text>
+<rect x="319.8" y="75" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.068"/>
+<text x="351.9" y="91.5" text-anchor="middle" style="fill:var(--fg)">0.01</text>
+<rect x="386.0" y="75" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.064"/>
+<rect x="452.2" y="75" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="518.5" y="75" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.064"/>
+<rect x="584.8" y="75" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.096"/>
+<text x="616.9" y="91.5" text-anchor="middle" style="fill:var(--fg)">0.04</text>
+<rect x="253.5" y="75" width="64.2" height="24" rx="2" fill="none" style="stroke:var(--fg)" stroke-width="2"/>
+<text x="110" y="117.5" text-anchor="end">k = 3 (246)</text>
+<rect x="121.0" y="101" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="187.2" y="101" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.480"/>
+<text x="219.4" y="117.5" text-anchor="middle" style="fill:var(--fg)">0.45</text>
+<rect x="253.5" y="101" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.431"/>
+<text x="285.6" y="117.5" text-anchor="middle" style="fill:var(--fg)">0.39</text>
+<rect x="319.8" y="101" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.083"/>
+<text x="351.9" y="117.5" text-anchor="middle" style="fill:var(--fg)">0.02</text>
+<rect x="386.0" y="101" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.064"/>
+<rect x="452.2" y="101" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="518.5" y="101" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.068"/>
+<text x="550.6" y="117.5" text-anchor="middle" style="fill:var(--fg)">0.01</text>
+<rect x="584.8" y="101" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.175"/>
+<text x="616.9" y="117.5" text-anchor="middle" style="fill:var(--fg)">0.12</text>
+<rect x="319.8" y="101" width="64.2" height="24" rx="2" fill="none" style="stroke:var(--fg)" stroke-width="2"/>
+<text x="110" y="143.5" text-anchor="end">k = 4 (272)</text>
+<rect x="121.0" y="127" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="187.2" y="127" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.326"/>
+<text x="219.4" y="143.5" text-anchor="middle" style="fill:var(--fg)">0.28</text>
+<rect x="253.5" y="127" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.499"/>
+<text x="285.6" y="143.5" text-anchor="middle" style="fill:var(--fg)">0.47</text>
+<rect x="319.8" y="127" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.112"/>
+<text x="351.9" y="143.5" text-anchor="middle" style="fill:var(--fg)">0.06</text>
+<rect x="386.0" y="127" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.074"/>
+<text x="418.1" y="143.5" text-anchor="middle" style="fill:var(--fg)">0.01</text>
+<rect x="452.2" y="127" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.070"/>
+<text x="484.4" y="143.5" text-anchor="middle" style="fill:var(--fg)">0.01</text>
+<rect x="518.5" y="127" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.074"/>
+<text x="550.6" y="143.5" text-anchor="middle" style="fill:var(--fg)">0.01</text>
+<rect x="584.8" y="127" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.205"/>
+<text x="616.9" y="143.5" text-anchor="middle" style="fill:var(--fg)">0.15</text>
+<rect x="386.0" y="127" width="64.2" height="24" rx="2" fill="none" style="stroke:var(--fg)" stroke-width="2"/>
+<text x="110" y="169.5" text-anchor="end">k = 5 (273)</text>
+<rect x="121.0" y="153" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.067"/>
+<text x="153.1" y="169.5" text-anchor="middle" style="fill:var(--fg)">0.01</text>
+<rect x="187.2" y="153" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.325"/>
+<text x="219.4" y="169.5" text-anchor="middle" style="fill:var(--fg)">0.28</text>
+<rect x="253.5" y="153" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.480"/>
+<text x="285.6" y="169.5" text-anchor="middle" style="fill:var(--fg)">0.45</text>
+<rect x="319.8" y="153" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.115"/>
+<text x="351.9" y="169.5" text-anchor="middle" style="fill:var(--fg)">0.06</text>
+<rect x="386.0" y="153" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.067"/>
+<text x="418.1" y="169.5" text-anchor="middle" style="fill:var(--fg)">0.01</text>
+<rect x="452.2" y="153" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.070"/>
+<text x="484.4" y="169.5" text-anchor="middle" style="fill:var(--fg)">0.01</text>
+<rect x="518.5" y="153" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="584.8" y="153" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.236"/>
+<text x="616.9" y="169.5" text-anchor="middle" style="fill:var(--fg)">0.19</text>
+<rect x="452.2" y="153" width="64.2" height="24" rx="2" fill="none" style="stroke:var(--fg)" stroke-width="2"/>
+<text x="110" y="195.5" text-anchor="end">k = 6 (284)</text>
+<rect x="121.0" y="179" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.063"/>
+<rect x="187.2" y="179" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.278"/>
+<text x="219.4" y="195.5" text-anchor="middle" style="fill:var(--fg)">0.23</text>
+<rect x="253.5" y="179" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.421"/>
+<text x="285.6" y="195.5" text-anchor="middle" style="fill:var(--fg)">0.38</text>
+<rect x="319.8" y="179" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.110"/>
+<text x="351.9" y="195.5" text-anchor="middle" style="fill:var(--fg)">0.05</text>
+<rect x="386.0" y="179" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.080"/>
+<text x="418.1" y="195.5" text-anchor="middle" style="fill:var(--fg)">0.02</text>
+<rect x="452.2" y="179" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.073"/>
+<text x="484.4" y="195.5" text-anchor="middle" style="fill:var(--fg)">0.01</text>
+<rect x="518.5" y="179" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.083"/>
+<text x="550.6" y="195.5" text-anchor="middle" style="fill:var(--fg)">0.02</text>
+<rect x="584.8" y="179" width="64.2" height="24" rx="2" style="fill:var(--muted)" fill-opacity="0.312"/>
+<text x="616.9" y="195.5" text-anchor="middle" style="fill:var(--fg)">0.27</text>
+<rect x="518.5" y="179" width="64.2" height="24" rx="2" fill="none" style="stroke:var(--fg)" stroke-width="2"/>
+<text x="120" y="240" style="fill:var(--fg);font-weight:600">Trained on k = 4 (step-150 state)</text>
+<text x="153.1" y="262" text-anchor="middle">0</text>
+<text x="219.4" y="262" text-anchor="middle">1</text>
+<text x="285.6" y="262" text-anchor="middle">2</text>
+<text x="351.9" y="262" text-anchor="middle">3</text>
+<text x="418.1" y="262" text-anchor="middle">4</text>
+<text x="484.4" y="262" text-anchor="middle">5</text>
+<text x="550.6" y="262" text-anchor="middle">6</text>
+<text x="616.9" y="262" text-anchor="middle">other</text>
+<text x="110" y="287.5" text-anchor="end">k = 1 (224)</text>
+<rect x="121.0" y="271" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="187.2" y="271" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="253.5" y="271" width="64.2" height="24" rx="2" style="fill:var(--c-sgd)" fill-opacity="0.177"/>
+<text x="285.6" y="287.5" text-anchor="middle" style="fill:var(--fg)">0.12</text>
+<rect x="319.8" y="271" width="64.2" height="24" rx="2" style="fill:var(--c-sgd)" fill-opacity="0.883"/>
+<text x="351.9" y="287.5" text-anchor="middle" style="fill:var(--panel)">0.88</text>
+<rect x="386.0" y="271" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="452.2" y="271" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="518.5" y="271" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="584.8" y="271" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="187.2" y="271" width="64.2" height="24" rx="2" fill="none" style="stroke:var(--fg)" stroke-width="2"/>
+<text x="110" y="313.5" text-anchor="end">k = 2 (233)</text>
+<rect x="121.0" y="297" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="187.2" y="297" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="253.5" y="297" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="319.8" y="297" width="64.2" height="24" rx="2" style="fill:var(--c-sgd)" fill-opacity="0.217"/>
+<text x="351.9" y="313.5" text-anchor="middle" style="fill:var(--fg)">0.17</text>
+<rect x="386.0" y="297" width="64.2" height="24" rx="2" style="fill:var(--c-sgd)" fill-opacity="0.843"/>
+<text x="418.1" y="313.5" text-anchor="middle" style="fill:var(--panel)">0.83</text>
+<rect x="452.2" y="297" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="518.5" y="297" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="584.8" y="297" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="253.5" y="297" width="64.2" height="24" rx="2" fill="none" style="stroke:var(--fg)" stroke-width="2"/>
+<text x="110" y="339.5" text-anchor="end">k = 3 (246)</text>
+<rect x="121.0" y="323" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="187.2" y="323" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="253.5" y="323" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="319.8" y="323" width="64.2" height="24" rx="2" style="fill:var(--c-sgd)" fill-opacity="0.079"/>
+<text x="351.9" y="339.5" text-anchor="middle" style="fill:var(--fg)">0.02</text>
+<rect x="386.0" y="323" width="64.2" height="24" rx="2" style="fill:var(--c-sgd)" fill-opacity="0.981"/>
+<text x="418.1" y="339.5" text-anchor="middle" style="fill:var(--panel)">0.98</text>
+<rect x="452.2" y="323" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="518.5" y="323" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="584.8" y="323" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="319.8" y="323" width="64.2" height="24" rx="2" fill="none" style="stroke:var(--fg)" stroke-width="2"/>
+<text x="110" y="365.5" text-anchor="end">k = 4 (272)</text>
+<rect x="121.0" y="349" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="187.2" y="349" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="253.5" y="349" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="319.8" y="349" width="64.2" height="24" rx="2" style="fill:var(--c-sgd)" fill-opacity="0.063"/>
+<rect x="386.0" y="349" width="64.2" height="24" rx="2" style="fill:var(--c-sgd)" fill-opacity="0.997"/>
+<text x="418.1" y="365.5" text-anchor="middle" style="fill:var(--panel)">1.00</text>
+<rect x="452.2" y="349" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="518.5" y="349" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="584.8" y="349" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="386.0" y="349" width="64.2" height="24" rx="2" fill="none" style="stroke:var(--fg)" stroke-width="2"/>
+<text x="110" y="391.5" text-anchor="end">k = 5 (273)</text>
+<rect x="121.0" y="375" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="187.2" y="375" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="253.5" y="375" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="319.8" y="375" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="386.0" y="375" width="64.2" height="24" rx="2" style="fill:var(--c-sgd)" fill-opacity="1.000"/>
+<text x="418.1" y="391.5" text-anchor="middle" style="fill:var(--panel)">1.00</text>
+<rect x="452.2" y="375" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="518.5" y="375" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="584.8" y="375" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="452.2" y="375" width="64.2" height="24" rx="2" fill="none" style="stroke:var(--fg)" stroke-width="2"/>
+<text x="110" y="417.5" text-anchor="end">k = 6 (284)</text>
+<rect x="121.0" y="401" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="187.2" y="401" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="253.5" y="401" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="319.8" y="401" width="64.2" height="24" rx="2" style="fill:var(--c-sgd)" fill-opacity="0.063"/>
+<rect x="386.0" y="401" width="64.2" height="24" rx="2" style="fill:var(--c-sgd)" fill-opacity="0.997"/>
+<text x="418.1" y="417.5" text-anchor="middle" style="fill:var(--panel)">1.00</text>
+<rect x="452.2" y="401" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="518.5" y="401" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="584.8" y="401" width="64.2" height="24" rx="2" fill="none" stroke="var(--line)"/>
+<rect x="518.5" y="401" width="64.2" height="24" rx="2" fill="none" style="stroke:var(--fg)" stroke-width="2"/>
+<text x="385.0" y="452" text-anchor="middle">hop j of the most likely letter, T<tspan dy="-5" font-size="10">j</tspan><tspan dy="5">(x)</tspan></text>
+</svg>
+  <p class="try">From <code>top_letter_j_cycle_ge_8</code> in <code>artifacts/error_modes/tables.json</code>. Rows keep only examples whose cycle through \(x\) has at least 8 letters, so that \(T^0(x), \dots, T^7(x)\) are all distinct. That leaves 224 to 284 of the 300 per row, with the count in parentheses.</p>
+</div>
+
+<h3>The untuned model mostly stops after one or two hops</h3>
+<p>The untuned model is right on 0.99 of \(k = 1\) and 0.35 of \(k = 2\), then on 0.02 or less. From \(k = 3\) on its most likely letter is \(T^1(x)\) or \(T^2(x)\) in 0.62 to 0.84 of examples. One hop short leads its errors only where it coincides with that habit. At \(k = 2\), where \(T^{k-1}(x)\) is \(T^1(x)\), it is 0.91 of errors, with a 95% interval of 0.86 to 0.95. At \(k = 3\) it is 0.42 (0.37 to 0.48), with 119 errors against 126 for the earlier path letters. From \(k = 4\) on it is 0.05 or less, close to the chance level of 0.04. This repeats Step 6 on new examples. Step 6 had 0.35 and 0.10 at \(k = 2\) and 3 on 60 examples, and here it is 0.35 and 0.02 on 300.</p>
+
+<h3>The trained adapter takes four hops from \(k = 3\) on</h3>
+<p>For every \(k \ge 3\) the trained model's most likely letter is \(T^4(x)\) in 0.98 to 1.00 of examples, with a mean probability of 0.973 to 0.993 on it. So its errors land wherever \(T^4(x)\) falls. All 282 errors at \(k = 3\) are one hop long, all 286 at \(k = 5\) are one hop short and all 284 at \(k = 6\) are two hops short. On shorter questions it still overshoots. At \(k = 2\) it answers \(T^4(x)\) in 0.83 of examples and \(T^3(x)\) in 0.17, and at \(k = 1\) it answers \(T^3(x)\) in 0.88 and \(T^2(x)\) in 0.12, never \(T^4(x)\).</p>
+<div class="scroll"><table>
+<tr><th>\(k\)</th><th>Untuned accuracy</th><th>Untuned errors one hop short</th><th>Trained accuracy</th><th>Trained errors one hop short</th><th>Trained errors one hop long</th></tr>
+<tr><td>1</td><td>0.99</td><td>0 of 3</td><td>0.02</td><td>0.04</td><td>0.13</td></tr>
+<tr><td>2</td><td>0.35</td><td>0.91</td><td>0.00</td><td>0.00</td><td>0.17</td></tr>
+<tr><td>3</td><td>0.02</td><td>0.42</td><td>0.02</td><td>0.00</td><td>1.00</td></tr>
+<tr><td>4</td><td>0.01</td><td>0.05</td><td>1.00</td><td>1 of 1</td><td>0 of 1</td></tr>
+<tr><td>5</td><td>0.01</td><td>0.01</td><td>0.00</td><td>1.00</td><td>0.00</td></tr>
+<tr><td>6</td><td>0.02</td><td>0.01</td><td>0.00</td><td>0.00</td><td>0.00</td></tr>
+<tr><td>Uniform guess</td><td></td><td>0.04</td><td></td><td>0.04</td><td>0.04</td></tr>
+</table></div>
+<p>Accuracy is over all 300 examples. Error shares are over the errors left after the exclusion above, and rows with 1 or 3 errors give counts. The trained model's small one-hop-short share at \(k = 1\) is \(T^3(x)\) under another name. In those 13 examples the cycle through \(x\) has three letters, so \(T^3(x) = T^0(x)\).</p>
+<p>On its own task the trained model is right on 299 of 300, and the one error is \(T^3(x)\). Over the 289 examples left after the exclusion, its runner-up letter is \(T^3(x)\) in 0.81 (0.76 to 0.85) and \(T^5(x)\) in 0.09. Its mean probability on \(T^3(x)\) is 0.009, against 0.001 on \(T^5(x)\). Step 20 saw this preference in the 32 hardest training examples. Here it holds for the typical fresh example.</p>
+
+<h3>What this says about the loop</h3>
+<p>Training on one hop count teaches a fixed number of hops, not how to read \(k\) from the prompt. Step 15 saw this on 30 examples per task, and it holds here on 300 fresh ones per \(k\). So the one-hop-short answers of Step 20 are the nearest competing letter of a model that takes four hops. They are not evidence that the loop stops early. A strict picture in which each of the 3 passes does one hop would cap the model at about three hops. The trained model takes four reliably, so at least one hop happens outside that picture, in the layers that are not looped or as more than one hop in some pass. This probe reads only the output and cannot say where the hops happen.</p>
+<p class="note">What this does not show. It covers one trained state, from one LoRA seed, one data seed and one run at step 150, and one example seed. Other \(k = 4\) states may differ, in particular at \(k = 1\), where this one takes three hops and not four. The adapters trained on the \(k = 2, 3, 4\) mix in Step 11 were not probed. The left-out examples are 2.7 to 5.3% of each \(k\), so adding them back could move any share by at most \(16/300 = 0.053\). Letters outside the top 20 count as zero, which is at most 0.004 of the probability in any trained-model example.</p>
+<p class="take">Takeaway. One hop short is not the model's general error. The untuned model stops after one or two hops, and the trained adapter takes four whatever \(k\) the prompt names. Its one-hop-short answers, at \(k = 5\) and in Step 20, are the nearest wrong letter for a fixed four-hop model and say nothing about the loop stopping early.</p>
+
 <h2>Where the three hypotheses stand</h2>
 <p>The project set out three hypotheses. Each now has a first answer.</p>
 <div class="scroll"><table>
@@ -1636,11 +1854,11 @@ $$r = D_K(\phi) = \left\lvert \frac{\sin(K\phi/2)}{K \sin(\phi/2)} \right\rvert,
 
 <h2>What comes next</h2>
 <p>Two practical limits shape the plan. Edited adapters cannot be uploaded, so the perturbation test from Step 8 is cancelled. And training clients must run one at a time. In one probe, a client left open made the next one stall for over 15 minutes with the message "concurrent training clients rate limit hit". With each client closed first, later clients started in 89 to 162 seconds. Sampling showed no such limit, with runs of 433 and 213 requests and no throttling.</p>
-<p>The runs planned in the last update are done. The 250-step runs and the replay of the collapse are in Step 17, the noise checks are in Step 18 and the repeated replay is in Step 19. Steps 20 and 21 followed up on the spiking batch and on whether sharing a weight costs precision. Four items remain.</p>
+<p>The runs planned in the last update are done. The 250-step runs and the replay of the collapse are in Step 17, the noise checks are in Step 18 and the repeated replay is in Step 19. Steps 20 and 21 followed up on the spiking batch and on whether sharing a weight costs precision, and Step 22 on whether the model tends to stop a hop early. Four items remain.</p>
 <ol>
   <li><b>New rules for later runs.</b> The service does not repeat a run, so a difference will count only if it is larger than the spread between reruns with identical seeds, not only between seeds. Runs longer than 150 steps in SGD mode will clip the gradient, and exports after a loss above 2 are left out. A gradient difference under about 10% from a single readout is not interpreted.</li>
   <li><b>Dimuon's step rule.</b> Still unknown beyond step one.</li>
-  <li><b>Checks left open by Steps 20 and 21.</b> Score the hard examples at the weights each replay actually had at step 185, not at step 150, to see whether the same example spikes. And measure the cancellation ratio \(r\) from the per-pass gradient terms of a local copy of a looped block, since Tinker does not expose them.</li>
+  <li><b>Checks left open by Steps 20 to 22.</b> Score the hard examples at the weights each replay actually had at step 185, not at step 150, to see whether the same example spikes. Measure the cancellation ratio \(r\) from the per-pass gradient terms of a local copy of a looped block, since Tinker does not expose them. And repeat the error-mode probe on other \(k = 4\) states and on the adapters trained on the \(k = 2, 3, 4\) mix.</li>
   <li><b>Out of reach on this account.</b> Anything that needs per-layer control or uploads. That includes a direct test of H2, which needs looped and ordinary layers trained separately, and the output-sensitivity test of H1, which needs edited adapters uploaded.</li>
 </ol>
 
@@ -1654,6 +1872,7 @@ $$r = D_K(\phi) = \left\lvert \frac{\sin(K\phi/2)}{K \sin(\phi/2)} \right\rvert,
 <p>Repeating the replay properly did not bring the collapse back. Twelve runs from a regenerated step-150 state, four each at the original settings, with clipping at 1500 and at half the rate, trained steps 151 to 250. None went above loss 2, and all ended at 1.00 on \(k = 4\). The arms spiked about equally, so the hint that clipping or a smaller step prevents collapse is not confirmed. The step-185 batch spiked in 11 of the 12 runs, so part of the spiking follows particular batches. The regenerated state was calmer than the original from the start, and zero collapses in four runs still allows a per-run chance of up to 0.53.</p>
 <p>The step-185 spikes come from one example. Scored at the step-150 weights, it has a loss of 8.627 and carries 0.89 of its batch's loss, and the model puts log-probability \(-0.006\) on the letter after three arrows where four were asked. Without it the batch mean falls from 0.302 to 0.034. Over the 3200 examples of steps 151 to 250 the top 1% carry 0.63 of the loss, and in all 32 the strongest wrong letter is the three-arrow one. An example's loss does not depend on its batch-mates, and none of 14 simple descriptors of the puzzle predicts which examples are hard. All of this is at the step-150 weights, not at the weights each replay had at step 185.</p>
 <p>A linear toy asks whether sharing a weight costs precision. A shared weight's gradient sums one term per pass, and its relative error is about the per-term error divided by the cancellation ratio \(r\) of that sum. Generic loops kept \(r\) between 0.39 and 1, with bfloat16 errors 0.92 to 1.38 times those of an unshared stack. Only loops built to cancel reached small \(r\), and there the error grew as \(1/r\). Noise injected into the backward pass grew toward the input as \(0.47\,\sigma\sqrt{m}\), where \(\sigma\) is the noise per operation and \(m\) the number of backward products crossed, with the loop where its depth puts it. The toy implies little for the real model, and \(r\) cannot be measured on Tinker.</p>
+<p>Training on one hop count fixes the number of hops. On 300 fresh examples for each \(k\) from 1 to 6, the \(k = 4\) adapter answers \(T^4(x)\) for every \(k \ge 3\), so all 286 of its errors at \(k = 5\) are one hop short and all 282 at \(k = 3\) are one hop long. On \(k = 4\) it is right on 299 of 300, and its runner-up is the three-hop letter in 0.81 of examples, against 0.04 for a uniform guess. The untuned model mostly stops after one or two hops, so one hop short leads its errors only at \(k = 2\), with 0.91. The spikes of Step 20 are the nearest competing answer of a fixed four-hop model, not evidence that the loop stops early. This rests on one trained state and one example seed.</p>
 
 <h2>Decisions so far</h2>
 <ul>
@@ -1708,6 +1927,7 @@ $$r = D_K(\phi) = \left\lvert \frac{\sin(K\phi/2)}{K \sin(\phi/2)} \right\rvert,
   <li><b>"A batch that spikes is a bad batch."</b> The step-185 batch is ordinary apart from one example, which carries 0.89 of its loss. The same example gives the same loss in any batch or alone (Step 20).</li>
   <li><b>"High-loss examples are random mistakes."</b> In all 32 of the top 1% the model's strongest wrong letter is the one three arrows on, one short of the four asked (Step 20).</li>
   <li><b>"A shared weight's gradient is less precise because it adds up more terms."</b> In the toy it is as precise as the same terms kept separate, 0.92 to 1.38 times their error, unless the terms cancel (Step 21).</li>
+  <li><b>"The model tends to stop one hop early."</b> The untuned model stops after one or two hops, and one hop short leads its errors only at \(k = 2\). The trained adapter takes four hops on every prompt from \(k = 3\) on, so its errors are one hop short at \(k = 5\) and one hop long at \(k = 3\) (Step 22).</li>
   <li><b>"The model fails reverse lookup because it cannot find the answer."</b> Most of its errors are forward lookups. It does the familiar direction instead of the asked one.</li>
 </ul>
 
@@ -1729,6 +1949,7 @@ $$r = D_K(\phi) = \left\lvert \frac{\sin(K\phi/2)}{K \sin(\phi/2)} \right\rvert,
   <li><b>Source of the gradient noise.</b> We know where the noise appears and how large it is, not what causes it. It was measured on one pair of clients at a fresh start, and whether the optimizer step adds noise of its own is untested.</li>
   <li><b>Per-example losses at one set of weights.</b> Step 20 scores every example at the step-150 weights. The replays reached step 185 with different weights and logged only batch means, so which example spiked there was not measured.</li>
   <li><b>What makes an example hard.</b> None of the 14 descriptors tried in Step 20 explains it. The model may respond to features not tried, such as token-level patterns or the order of particular lines.</li>
+  <li><b>Error modes from one state.</b> Step 22 probes one trained state, from one seed and one run at step 150, on one example seed, and leaves out the 2.7 to 5.3% of examples where \(T^{k+1}(x) = x\). It reads only the output, so it cannot say where in the model the hops happen.</li>
   <li><b>A linear toy for precision.</b> Step 21's model is linear, normal and 16-dimensional, with no residual connections, nonlinearities, attention, gated message or LoRA factors. The real loop's cancellation ratio is unmeasured.</li>
   <li><b>Conditioning of the experts.</b> Singular values were stored only for the attention adapters, so the effective rank of the expert and output-layer adapters, which hold most of the parameters, is unknown.</li>
   <li><b>Experts.</b> Expert gradients come only from the experts a token was routed to. Three passes may reach more experts, which the saved norms cannot test.</li>
@@ -1758,6 +1979,7 @@ $$r = D_K(\phi) = \left\lvert \frac{\sin(K\phi/2)}{K \sin(\phi/2)} \right\rvert,
   <li>Script <code>20_collapse_replay2.py</code> for Step 19. Note 18 describes it. The numbers come from <code>artifacts/e2_collapse2/tables.json</code>. Decision D-031 in <code>DECISIONS.md</code> records what it changes.</li>
   <li>Script <code>21_batch185_probe.py</code> for Step 20. Note 19 describes it. The numbers come from <code>artifacts/batch185/tables.json</code>, and the per-example losses of the chart from <code>artifacts/batch185/order_checks.json</code>.</li>
   <li>Script <code>22_toy_precision.py</code> for Step 21. Note 20 describes it. The numbers come from <code>precision.json</code>, <code>cancellation.json</code>, <code>noise.json</code>, <code>worked.json</code> and <code>mpmath_check.json</code> in <code>artifacts/toy_precision/</code>.</li>
+  <li>Script <code>23_error_modes.py</code> for Step 22. Note 21 describes it. The numbers and the chart come from <code>artifacts/error_modes/tables.json</code>, and the check of the trained state from <code>regen_check.json</code> in the same folder.</li>
   <li>Hu et al. (2021), LoRA. Kingma and Ba (2015), Adam. Jordan (2024), Muon blog post. Cohen et al. (2021), edge of stability. Dehghani et al. (2019), Universal Transformers. Bai, Kolter and Koltun (2019), deep equilibrium models. Hayou, Ghosh and Yu (2024), LoRA+. These are cited from memory and were not re-read today.</li>
   <li>Simon et al., "There Will Be a Scientific Theory of Deep Learning" (arXiv 2604.21691). This framing paper was summarised in an earlier session and has not been re-read.</li>
 </ul>
@@ -1786,7 +2008,7 @@ $$r = D_K(\phi) = \left\lvert \frac{\sin(K\phi/2)}{K \sin(\phi/2)} \right\rvert,
 <tr><td>\(M\)</td><td>Middle share, the fraction of the looped squared norm in layers 10 to 13</td></tr>
 <tr><td>\(\Delta_{\text{task}},\ \Delta_{\text{seed}}\)</td><td>Step 15. The \(k = 4\) adapter minus the \(k = 2\) adapter on one seed, and seed 1 minus seed 0 on one task</td></tr>
 <tr><td>\(\|\Delta B_1\|_F\)</td><td>Frobenius norm of the first update to \(B\) over all 24 layers</td></tr>
-<tr><td>H1, H2, H3</td><td>The project's three hypotheses, listed in the section after Step 21</td></tr>
+<tr><td>H1, H2, H3</td><td>The project's three hypotheses, listed in the section after Step 22</td></tr>
 <tr><td>\(h_k\)</td><td>Output of pass \(k\) through the looped layers</td></tr>
 <tr><td>\(\eta\)</td><td>Learning rate</td></tr>
 <tr><td>\(\lambda\)</td><td>Curvature of the loss. Its largest value is the sharpness</td></tr>
@@ -1798,8 +2020,9 @@ $$r = D_K(\phi) = \left\lvert \frac{\sin(K\phi/2)}{K \sin(\phi/2)} \right\rvert,
 <tr><td>\(u\)</td><td>Unit roundoff, half the machine epsilon. \(2^{-8}\) for bfloat16</td></tr>
 <tr><td>\(\phi,\ D_K(\phi),\ s\)</td><td>Step 21. Phase gap between eigenvalues of the toy loop weight, the ratio \(r\) when every part of the gradient has that gap, and the offset in \(\phi = (2\pi/K)(1 - s)\)</td></tr>
 <tr><td>\(\sigma,\ m\)</td><td>Step 21. Size of the injected noise, and the number of backward matrix products between the output error and a layer</td></tr>
+<tr><td>\(j\)</td><td>Step 22. Hop index of a letter on the path, the letter \(T^j(x)\)</td></tr>
 </table></div>
-<p class="try">Colours in the training charts. <span style="color:var(--c-adamw);font-weight:600">AdamW</span>, <span style="color:var(--c-dimuon);font-weight:600">Dimuon</span> and <span style="color:var(--c-sgd);font-weight:600">SGD mode</span> keep one colour each. The orange shaded band is always the looped block. In Step 16, green is a run that learned and amber a run that collapsed. In Step 17, grey is the \(k = 2\) run. In Step 19, the grey band marks step 185. In Step 21, orange is the shared gradient and blue the same terms kept separate, as for looped and ordinary layers elsewhere.</p>
+<p class="try">Colours in the training charts. <span style="color:var(--c-adamw);font-weight:600">AdamW</span>, <span style="color:var(--c-dimuon);font-weight:600">Dimuon</span> and <span style="color:var(--c-sgd);font-weight:600">SGD mode</span> keep one colour each. The orange shaded band is always the looped block. In Step 16, green is a run that learned and amber a run that collapsed. In Step 17, grey is the \(k = 2\) run. In Step 19, the grey band marks step 185. In Step 21, orange is the shared gradient and blue the same terms kept separate, as for looped and ordinary layers elsewhere. In Step 22, grey is the untuned model and teal the trained adapter, which was trained in SGD mode.</p>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
