@@ -67,8 +67,8 @@ math { font-size: 1.05em; } math[display="block"] { margin: 0.3rem 0; overflow-x
 <p class="lede">Inkling 2 Mini runs its middle 12 layers three times per token, reusing the same weights each time. We want to know how that reuse changes training when we fine-tune the model. This page teaches the ideas from scratch, then reports what we have measured and decided so far.</p>
 
 <div class="panel status">
-  <div><b>Where we are.</b> The feasibility probes are done, and so are three training pilots, two controls, runs that train on one hop count at a time with a second random seed, probes of what sets the stability edge, 250-step runs, a replay of a late collapse, a search for where the service's numerical noise comes from and a four-run repeat of that replay. Each of our three hypotheses now has a first answer, summed up in the section after Step 19.</div>
-  <div><b>Main findings so far.</b> The gradient is about two times larger in the looped layers once a steady trend with depth is removed (Step 9), and at the start 0.95 of it sits in the loop whatever the task depth (Step 10). All three optimizers learn the task. AdamW and Dimuon spread the trained adapter evenly over the layers and make the model take 2 to 4 hops on every prompt (Step 11). SGD mode keeps the gradient's shape, with 0.95 of the adapter in the loop, and keeps one-hop lookups, but in short probes it collapses above an effective rate between \(5 \times 10^{-4}\) and \(8.7 \times 10^{-4}\) (Step 13). A low-rate AdamW control is still nearly flat (Step 14). Adapters trained on four hops and on two hops have the same looped share to within the noise between seeds, though the four-hop ones put more weight in the middle of the loop (Step 15). The stability edge tracks the total size of the first update, which cannot tell whether the loop sets it (Step 16). Run to convergence, the four-hop adapters hold 0.128 to 0.168 more of their looped weight mid-loop, though no matched-size comparison can say why. One of them collapsed at step 184 at our working rate, and the training service does not repeat a run exactly (Step 17). The forward pass and loss repeat bit for bit, but two gradient computations on the same batch differ by 7.9%, growing toward the input and no larger in the loop than its depth predicts (Step 18). Repeated with four runs per arm from a regenerated state, the replay did not collapse in any of 12 runs, and the clipped, half-rate and unchanged arms spiked about equally (Step 19). Step 15 rests on two seeds and most other results on one run per setting, so these suggest rather than establish.</div>
+  <div><b>Where we are.</b> The feasibility probes are done, and so are three training pilots, two controls, runs that train on one hop count at a time with a second random seed, probes of what sets the stability edge, 250-step runs, a replay of a late collapse, a search for where the service's numerical noise comes from, a four-run repeat of that replay, a probe of the batch that spikes most often and a toy model of rounding in a shared weight. Each of our three hypotheses now has a first answer, summed up in the section after Step 21.</div>
+  <div><b>Main findings so far.</b> The gradient is about two times larger in the looped layers once a steady trend with depth is removed (Step 9), and at the start 0.95 of it sits in the loop whatever the task depth (Step 10). All three optimizers learn the task. AdamW and Dimuon spread the trained adapter evenly over the layers and make the model take 2 to 4 hops on every prompt (Step 11). SGD mode keeps the gradient's shape, with 0.95 of the adapter in the loop, and keeps one-hop lookups, but in short probes it collapses above an effective rate between \(5 \times 10^{-4}\) and \(8.7 \times 10^{-4}\) (Step 13). A low-rate AdamW control is still nearly flat (Step 14). Adapters trained on four hops and on two hops have the same looped share to within the noise between seeds, though the four-hop ones put more weight in the middle of the loop (Step 15). The stability edge tracks the total size of the first update, which cannot tell whether the loop sets it (Step 16). Run to convergence, the four-hop adapters hold 0.128 to 0.168 more of their looped weight mid-loop, though no matched-size comparison can say why. One of them collapsed at step 184 at our working rate, and the training service does not repeat a run exactly (Step 17). The forward pass and loss repeat bit for bit, but two gradient computations on the same batch differ by 7.9%, growing toward the input and no larger in the loop than its depth predicts (Step 18). Repeated with four runs per arm from a regenerated state, the replay did not collapse in any of 12 runs, and the clipped, half-rate and unchanged arms spiked about equally (Step 19). The batch that spiked in 11 of those 12 runs is high because of one example, which the model answers with the letter after three arrows instead of four. Across steps 151 to 250 the top 1% of examples carry 0.63 of the loss, and in all 32 the strongest wrong letter is the three-arrow one (Step 20). In a linear toy, a shared weight's gradient is as precise as the same terms kept separate unless its per-pass terms cancel, and generic loops cancelled little (Step 21). Step 15 rests on two seeds and most other results on one run per setting, so these suggest rather than establish.</div>
   <div><b>Correction from the review.</b> The model's three passes are not simply chained. Each pass restarts from the same input and receives a gated message from the previous pass. Step 6 explains this and Step 8 gives the revised prediction.</div>
   <div><b>Blocked.</b> Uploading an edited adapter is disabled on this account, so the planned perturbation test is cancelled. Training clients also have to run one at a time. Every run uses the free model.</div>
 </div>
@@ -98,6 +98,9 @@ math { font-size: 1.05em; } math[display="block"] { margin: 0.3rem 0; overflow-x
   <li>What sets the stability edge?</li>
   <li>Running longer, the shift holds and one run collapses.</li>
   <li>Where the noise comes from.</li>
+  <li>Repeating the replay, the collapse does not come back.</li>
+  <li>The late spikes are a few examples answered one hop short.</li>
+  <li>In a toy loop, sharing weights hurts precision only when the passes cancel.</li>
 </ol>
 <p>After the steps come where the three hypotheses stand, what we will do next, a summary, decisions, common misconceptions and blind spots.</p>
 
@@ -923,7 +926,7 @@ $$\Delta\theta \approx -\frac{\eta}{\epsilon}\,\hat m.$$
 
 <h2><span class="step">Step 15</span>Does a deeper task move weight into the loop?</h2>
 <p>Steps 11 to 14 trained every adapter on a mix of \(k = 2, 3, 4\). One adapter then serves all three depths, so it cannot show whether depth changes where weight lands. This step trains one adapter per task and compares them.</p>
-<p>The question is our third hypothesis, H3 for short. It says that as the hop count rises, a larger share of adapter weight lands in the looped layers, more than the reverse-lookup control produces. The reverse control is hard but needs only one lookup. The section after Step 19 lists all three hypotheses.</p>
+<p>The question is our third hypothesis, H3 for short. It says that as the hop count rises, a larger share of adapter weight lands in the looped layers, more than the reverse-lookup control produces. The reverse control is hard but needs only one lookup. The section after Step 21 lists all three hypotheses.</p>
 <p>Every run uses SGD mode from Step 12 at \(\eta_{\text{eff}} = 2.9 \times 10^{-4}\), rank 8, batches of 32 and no weight decay. Each trains for exactly 100 steps with early stopping off, so the adapters are compared after equal training. One adapter trains on \(k = 2\) only, one on \(k = 4\) only and one on reverse lookup only.</p>
 <p>The \(k = 2\) and \(k = 4\) adapters were each trained twice, with LoRA seeds 0 and 1. The <em>LoRA seed</em> is the random seed that draws the starting \(A\) matrices. The training data are the same for both seeds. The reverse adapter has seed 0 only.</p>
 
@@ -1506,6 +1509,122 @@ $$\|\Delta B_1\|_F \le 1.29 \;\Rightarrow\; \text{learned}, \qquad \|\Delta B_1\
 <p class="note">What this does not show. It does not show that a collapse from this state is rare. Zero collapses in four runs still allows a per-run collapse probability up to 0.53 at 95% confidence, the exact one-sided binomial bound \(1 - 0.05^{1/4}\). Pooling all 12 runs would assume the arms behave alike, which is the question being asked. It also cannot tell why this state is calmer. The regenerated run already spiked less before step 150, with 11 spikes in steps 101 to 150 against 20 in the original run, and its adapter was smaller at step 150, \(\|B\|_F = 1.784\) against 1.914. Telling that apart from an unlucky original state would take more regenerated states. Nothing here covers steps after 250.</p>
 <p class="take">Takeaway. Repeated properly, the late collapse did not come back. In twelve runs from a regenerated step-150 state the largest loss anywhere was 0.433, and the arms spiked about equally, so the earlier hint that clipping or a half-size step prevents the collapse is not confirmed. Clipping stays on for long runs as a precaution, not as a measured fix.</p>
 
+<h2><span class="step">Step 20</span>The late spikes are a few examples answered one hop short</h2>
+<p>Step 19 ended with one batch that spikes in nearly every run. The batch of step 185 gave a loss above 0.1 in 11 of the 12 replays. Is that loss spread over the batch's 32 examples, or carried by a few? The replay logs keep only the batch mean, so we rebuilt the batches of steps 151 to 250 and scored every example on its own.</p>
+<p>All scores here come from the regenerated step-150 state of Steps 18 and 19, with no update. The loss of one example is \(-\log p(\text{answer})\) at the answer token, in nats. The step-151 batch gives a mean of 0.01066469366196543, bit for bit the value of Steps 18 and 19, so the batches and the state are the right ones.</p>
+
+<h3>One example carries the batch</h3>
+<p>At these weights the step-185 batch has a mean loss of 0.302, the highest of the 100 batches. Its median example has a loss of 0.0029, close to the 0.0021 of all 3200 examples. One example has a loss of 8.627 and carries 0.89 of the batch's total loss. Without it the batch mean falls from 0.302 to 0.034, and the batch drops from rank 1 to rank 15.</p>
+<div class="panel">
+  <p class="try">Read the chart. Each bar is one of the 32 examples in the step-185 batch, scored at the step-150 weights. The scale is linear, so the bar heights add up to the batch's total loss.</p>
+<svg viewBox="0 0 660 300" role="img" aria-label="Answer loss of each of the 32 examples in the step-185 batch at the step-150 weights. Example 1 has loss 8.63, example 11 has 0.77, and the other 30 are all below 0.07">
+<rect x="64" y="24" width="536" height="226" fill="none" stroke="var(--line)"/>
+<line x1="64" x2="600" y1="250.0" y2="250.0" stroke="var(--line)" stroke-dasharray="2 4"/><text x="56" y="254.0" text-anchor="end">0</text>
+<line x1="64" x2="600" y1="199.8" y2="199.8" stroke="var(--line)" stroke-dasharray="2 4"/><text x="56" y="203.8" text-anchor="end">2</text>
+<line x1="64" x2="600" y1="149.6" y2="149.6" stroke="var(--line)" stroke-dasharray="2 4"/><text x="56" y="153.6" text-anchor="end">4</text>
+<line x1="64" x2="600" y1="99.3" y2="99.3" stroke="var(--line)" stroke-dasharray="2 4"/><text x="56" y="103.3" text-anchor="end">6</text>
+<line x1="64" x2="600" y1="49.1" y2="49.1" stroke="var(--line)" stroke-dasharray="2 4"/><text x="56" y="53.1" text-anchor="end">8</text>
+<text x="72.4" y="268" text-anchor="middle">0</text>
+<text x="206.4" y="268" text-anchor="middle">8</text>
+<text x="340.4" y="268" text-anchor="middle">16</text>
+<text x="474.4" y="268" text-anchor="middle">24</text>
+<text x="591.6" y="268" text-anchor="middle">31</text>
+<text x="332" y="292" text-anchor="middle">example in the step-185 batch, in batch order</text>
+<text transform="translate(18 137) rotate(-90)" text-anchor="middle">answer loss (nats)</text>
+<rect x="67.0" y="248.5" width="10.8" height="1.5" style="fill:var(--c-sgd)"/>
+<rect x="83.8" y="33.4" width="10.8" height="216.6" style="fill:var(--c-sgd)"/>
+<rect x="100.5" y="248.5" width="10.8" height="1.5" style="fill:var(--c-sgd)"/>
+<rect x="117.2" y="248.5" width="10.8" height="1.5" style="fill:var(--c-sgd)"/>
+<rect x="134.0" y="248.5" width="10.8" height="1.5" style="fill:var(--c-sgd)"/>
+<rect x="150.8" y="248.5" width="10.8" height="1.5" style="fill:var(--c-sgd)"/>
+<rect x="167.5" y="248.5" width="10.8" height="1.5" style="fill:var(--c-sgd)"/>
+<rect x="184.2" y="248.5" width="10.8" height="1.5" style="fill:var(--c-sgd)"/>
+<rect x="201.0" y="248.5" width="10.8" height="1.5" style="fill:var(--c-sgd)"/>
+<rect x="217.8" y="248.5" width="10.8" height="1.5" style="fill:var(--c-sgd)"/>
+<rect x="234.5" y="248.5" width="10.8" height="1.5" style="fill:var(--c-sgd)"/>
+<rect x="251.2" y="230.7" width="10.8" height="19.3" style="fill:var(--c-sgd)"/>
+<rect x="268.0" y="248.5" width="10.8" height="1.5" style="fill:var(--c-sgd)"/>
+<rect x="284.8" y="248.5" width="10.8" height="1.5" style="fill:var(--c-sgd)"/>
+<rect x="301.5" y="248.5" width="10.8" height="1.5" style="fill:var(--c-sgd)"/>
+<rect x="318.2" y="248.5" width="10.8" height="1.5" style="fill:var(--c-sgd)"/>
+<rect x="335.0" y="248.5" width="10.8" height="1.5" style="fill:var(--c-sgd)"/>
+<rect x="351.8" y="248.5" width="10.8" height="1.5" style="fill:var(--c-sgd)"/>
+<rect x="368.5" y="248.5" width="10.8" height="1.5" style="fill:var(--c-sgd)"/>
+<rect x="385.2" y="248.5" width="10.8" height="1.5" style="fill:var(--c-sgd)"/>
+<rect x="402.0" y="248.5" width="10.8" height="1.5" style="fill:var(--c-sgd)"/>
+<rect x="418.8" y="248.5" width="10.8" height="1.5" style="fill:var(--c-sgd)"/>
+<rect x="435.5" y="248.5" width="10.8" height="1.5" style="fill:var(--c-sgd)"/>
+<rect x="452.2" y="248.5" width="10.8" height="1.5" style="fill:var(--c-sgd)"/>
+<rect x="469.0" y="248.5" width="10.8" height="1.5" style="fill:var(--c-sgd)"/>
+<rect x="485.8" y="248.3" width="10.8" height="1.7" style="fill:var(--c-sgd)"/>
+<rect x="502.5" y="248.5" width="10.8" height="1.5" style="fill:var(--c-sgd)"/>
+<rect x="519.2" y="248.5" width="10.8" height="1.5" style="fill:var(--c-sgd)"/>
+<rect x="536.0" y="248.5" width="10.8" height="1.5" style="fill:var(--c-sgd)"/>
+<rect x="552.8" y="248.5" width="10.8" height="1.5" style="fill:var(--c-sgd)"/>
+<rect x="569.5" y="248.5" width="10.8" height="1.5" style="fill:var(--c-sgd)"/>
+<rect x="586.2" y="248.5" width="10.8" height="1.5" style="fill:var(--c-sgd)"/>
+<text x="103.1" y="47.4" style="fill:var(--fg);font-weight:600">example 1, path x y o u z, loss 8.63</text>
+<text x="103.1" y="65.4">0.89 of the batch loss</text>
+<text x="256.6" y="222.7" text-anchor="middle">0.77</text>
+<text x="432.5" y="209.8" text-anchor="middle">the other 30 examples are all below 0.07</text>
+</svg>
+  <p class="try">From <code>artifacts/batch185/order_checks.json</code> (the losses in batch order) and <code>tables.json</code>. The batch mean is 0.302 and its median 0.0029.</p>
+</div>
+<p>Here is that example. Its start letter is \(x\), and the question asks for four arrows through the table.</p>
+$$x \;\to\; y \;\to\; o \;\to\; u \;\to\; z$$
+<p>The correct answer is \(T^4(x) = z\). The model gives \(u = T^3(x)\), the letter after three arrows, a log-probability of \(-0.006\), and \(z\) gets \(-8.63\). So it is nearly certain of the letter one arrow before the answer. The second-highest example of the batch, with path \(u \to c \to r \to j \to m\) and loss 0.768, makes the same error and puts \(-0.627\) on \(j = T^3(u)\). The batch of step 195, the second most frequent spike in Step 19, is the same in kind. Two examples carry most of its loss, and the model answers both with the three-arrow letter.</p>
+
+<h3>The same error across the run</h3>
+<p>Over all 3200 examples of steps 151 to 250, the 32 highest-loss examples (the top 1%, loss at least 0.411) carry 0.63 of the total loss. Only 19 examples have a loss above \(\ln 2\), and in 43 of the 100 batches a single example carries more than half the batch loss. We read the model's 20 most likely letters at the answer for 96 examples, all 64 of batches 185 and 195 and the next 32 highest-loss ones. In all 32 of the top 1% the strongest wrong letter is \(T^3(x)\), and in 19 of them it is the model's first choice. These are three-hop answers to a four-hop question, not random letters or overshoots.</p>
+<p>The loss belongs to the example, not to its batch. Batch 185 forwarded in reverse order gave all 32 losses bit for bit the same. Its four highest-loss examples gave the same losses inside the step-151 batch, and its first eight gave the same losses when forwarded alone.</p>
+<p>Nothing simple predicts which examples are hard. We compared each example's loss with 14 descriptors of its puzzle, such as the cycle length through the start letter, where each looked-up line sits in the shuffled table, and whether hops land on neighbouring letters of the alphabet. The largest Spearman correlation in absolute value was 0.14, for the mean table line of the four lookups. That explains little of the ranking, and the step-185 example sits below the top-1% mean on it (11.5 against 13.60).</p>
+<p>The batches that are high at step 150 also tend to be high in the replays. Over the 100 steps, the Spearman correlation between the step-150 batch mean and the replay loss averaged over the 12 runs of Step 19 is 0.40 (permutation p = 0.001).</p>
+<p class="note">What this does not show. Every loss here is at the step-150 weights. Each replay reached step 185 with different weights, and the logs keep only batch means, so that the same example caused the replay spikes is likely but was not measured. It does not show what makes an example hard, since none of the 14 descriptors explains it. And it does not show whether one such example can start a collapse. The replays of Step 19 did not collapse, and the original run collapsed at step 184, one batch earlier, from a different state.</p>
+<p class="take">Takeaway. The step-185 spikes come from one example that the model answers one arrow short, with near certainty. Late in training, high loss sits in a few such examples. It belongs to the example and not its batch, and no simple property of the puzzle predicts it.</p>
+
+<h2><span class="step">Step 21</span>In a toy loop, sharing weights hurts precision only when the passes cancel</h2>
+<p>Step 18 found that the gradient noise grows toward the input and that the loop is no noisier than its depth predicts. Should a shared weight be less precise in the first place? Its gradient is a sum of one term per pass, and rounding behaves differently in a sum than in a single term. Tinker gives no access to the per-pass terms, so we studied the question in a toy model where every number can be computed exactly.</p>
+<p>The toy is the loop of Steps 1 to 4 made into matrices. It has 16 dimensions and a batch of 64 inputs. Two random orthogonal matrices come before the loop and two after it, and the loop weight \(W\) is applied \(K\) times, for \(K = 1, 2, 3\) and 6. The loss is half the squared error. We compare this shared model with an unshared stack of \(K\) separate parameters that all hold the value of \(W\). The two have the same forward pass and the same gradient terms per pass. Only the final sum is missing.</p>
+
+<h3>The cancellation ratio</h3>
+<p>Write \(g_t\) for the gradient that pass \(t\) contributes to \(W\), for \(t = 0, \dots, K-1\). The shared gradient is their sum. Its <em>cancellation ratio</em> is</p>
+$$r = \frac{\lVert \sum_t g_t \rVert_F}{\sum_t \lVert g_t \rVert_F}.$$
+<p>It lies between 0 and 1. It is 1 when all terms point the same way and near 0 when they nearly cancel.</p>
+<p>Here is why it matters. Suppose each term carries a small relative error. The errors add up to about that error times \(\sum_t \lVert g_t \rVert\), but the result only has size \(\lVert \sum_t g_t \rVert\). So the relative error of the shared gradient is about the per-term error divided by \(r\). Write \(u\) for the <em>unit roundoff</em>, the largest relative error of one rounding, which is half the machine epsilon. For bfloat16 \(u = 2^{-8} \approx 3.9 \times 10^{-3}\). One rounding per term then gives an error of about \(u/r\).</p>
+<p><b>Example.</b> Take two dimensions, two passes and no layers around the loop. Let \(W = \mathrm{diag}(1, w)\) with \(w = -255/256\), the input \(x = (0,\ 154/256)\) and the output error \((1, 0)\). Both terms land in the top-right entry of the gradient.</p>
+<ul>
+  <li>\(g_0 = 154/256 = 0.6015625\)</li>
+  <li>\(g_1 = w \cdot 154/256 = -0.599212646484375\)</li>
+  <li>The exact sum is \(154/65536 = 0.002349853515625\), so \(r = 0.00196\).</li>
+</ul>
+<p>In bfloat16, numbers between 0.5 and 1 are spaced \(1/256\) apart. Since \(256\,g_1 = -153.398\) rounds to \(-153\), \(g_1\) becomes \(-0.59765625\), an error of 0.26%. The bfloat16 sum is then \(1/256 = 0.00390625\), which is 66% too large, because \(102/154 = 0.662\). Kept separate, as in the unshared stack, neither term is off by more than 0.26%. The rough bound \(u/r\) is 2.0, so 0.66 is inside it. In float32 the result is exact.</p>
+
+<h3>When do the terms cancel?</h3>
+<p>For a loop weight whose eigenvalues all have the same size, every pass term has the same norm, and the terms can cancel only through phase differences between eigenvalues. Three things follow. The gain drops out, so a loop that grows or shrinks the signal has the same \(r\). If all phases are equal, as for a loop close to the identity, \(r = 1\). Terms cancel only when the gradient sits on eigenvalue pairs whose phase gap is near \(2\pi m / K\) for a nonzero integer \(m\), and gradient spread evenly over all gaps gives \(r \approx 1/\sqrt{K}\). If every part of the gradient has the same phase gap \(\phi\), the ratio is exactly</p>
+$$r = D_K(\phi) = \left\lvert \frac{\sin(K\phi/2)}{K \sin(\phi/2)} \right\rvert,$$
+<p>which is 1 at \(\phi = 0\) and 0 at \(\phi = 2\pi/K\).</p>
+<p>Generic loops barely cancel. We swept the spread of the eigenvalue phases up to the whole circle, gains 0.8, 1 and 1.25, and \(K = 2, 3\) and 6. Changing the gain moved \(r\) by at most \(3.8 \times 10^{-4}\), as derived. Over all these runs \(r\) stayed between 0.39 and 1, and the bfloat16 error of the shared gradient was 0.92 to 1.38 times the error of the same terms kept separate.</p>
+<p>Cancellation has to be built in. We made loops in which half the eigenvalues have phase 0 and the other half phase \(\pm\phi\), with the input in one half and the incoming gradient in the other. Then every part of the gradient has gap \(\phi\) and \(r = D_K(\phi)\). We set \(\phi = (2\pi/K)(1 - s)\) and shrank the offset \(s\) from 1 to 0.001. The error follows \(u/r\). A log-log fit has slope 0.94 in bfloat16, and the error times \(r/u\) stays between 0.91 and 1.51. At the strongest cancellation, \(r \approx 0.01\), the shared gradient's bfloat16 error was 0.28 to 0.45, while the separate terms stayed at 0.006 to 0.008. Below \(s = 0.1\) the measured \(r\) stops falling near 0.01, because rounding the inputs to bfloat16 tilts them slightly out of the aligned directions.</p>
+<div class="panel">
+  <p class="try">Try it. Pick the number of passes, then move the offset toward exact cancellation. Orange points are the shared gradient's bfloat16 error in the aligned runs at gain 1. Blue points are the same terms kept separate. The dashed line is \(u/r\), and the large points are the run at the chosen offset.</p>
+  <div class="ctrl">
+    <label><input type="radio" name="k6" id="k6a" value="2"> \(K = 2\)</label>
+    <label><input type="radio" name="k6" id="k6b" value="3" checked> \(K = 3\)</label>
+    <label><input type="radio" name="k6" id="k6c" value="6"> \(K = 6\)</label>
+    <label for="s6">offset \(s\) <input type="range" id="s6" min="0" max="7" step="1" value="0"><output id="s6o"></output></label>
+    <button id="r6" type="button">Reset</button>
+  </div>
+  <div id="plot6"></div>
+  <div class="read" id="read6"></div>
+  <p class="try">From <code>artifacts/toy_precision/cancellation.json</code>, medians of 8 seeds. The slider steps through the eight offsets that were run.</p>
+</div>
+
+<h3>Noise by depth</h3>
+<p>The toy also reproduces Step 18's profile, in one setting. We multiplied every output of the backward pass by \(1 + \sigma\xi\), with \(\xi\) standard normal and \(\sigma = 10^{-3}\), and measured the relative noise in each layer's weight gradient. Write \(m\) for the number of backward matrix products between the output error and that layer. When the noise enters the gradients passed back to earlier layers, the relative noise is \(0.47\,\sigma\sqrt{m}\) to within 4.5% at all 72 positions measured, so it grows toward the input. When it enters only the weight-gradient products, it stays at \(1.00\,\sigma\) at every depth.</p>
+<p>The loop is not special. A generic loop with noise everywhere has 0.69 to 0.74 times the noise of its own per-pass terms, the level an ordinary layer at the loop's average depth would show, because the sum averages over passes. Only strongly cancelling loops are noisier, by 24 to 34 times at \(r\) between 0.015 and 0.020.</p>
+<p class="note">What this does not show. This is a linear toy with 16 dimensions, and it implies little about the real model. The real loop has residual connections, nonlinearities, normalisation, attention, the gated message of Step 6 and LoRA factors in place of a full matrix. Rounding is deterministic, so it gives the same wrong answer every time and cannot by itself explain why two identical gradient computations differ by 7.9% (Step 18). That needs a source that changes between runs. Looping can only rescale such noise. In Step 18 the loop was no noisier than its depth. That fits \(r\) not being small, but does not show it. And \(r\) cannot be measured on Tinker, which does not expose the per-pass terms. A local copy of a looped block would give it directly.</p>
+<p class="take">Takeaway. In a linear toy, a shared weight's gradient is as precise as the same terms kept separate unless its per-pass terms cancel, and then its error grows as \(1/r\). Generic loops kept \(r\) between 0.39 and 1. Noise that travels back through the layers grows as \(\sqrt{m}\), and the loop sits where its depth puts it. Whether the real loop cancels is unknown.</p>
+
 <h2>Where the three hypotheses stand</h2>
 <p>The project set out three hypotheses. Each now has a first answer.</p>
 <div class="scroll"><table>
@@ -1517,10 +1636,11 @@ $$\|\Delta B_1\|_F \le 1.29 \;\Rightarrow\; \text{learned}, \qquad \|\Delta B_1\
 
 <h2>What comes next</h2>
 <p>Two practical limits shape the plan. Edited adapters cannot be uploaded, so the perturbation test from Step 8 is cancelled. And training clients must run one at a time. In one probe, a client left open made the next one stall for over 15 minutes with the message "concurrent training clients rate limit hit". With each client closed first, later clients started in 89 to 162 seconds. Sampling showed no such limit, with runs of 433 and 213 requests and no throttling.</p>
-<p>The runs planned in the last update are done. The 250-step runs and the replay of the collapse are in Step 17, the noise checks are in Step 18 and the repeated replay is in Step 19. Three items remain.</p>
+<p>The runs planned in the last update are done. The 250-step runs and the replay of the collapse are in Step 17, the noise checks are in Step 18 and the repeated replay is in Step 19. Steps 20 and 21 followed up on the spiking batch and on whether sharing a weight costs precision. Four items remain.</p>
 <ol>
   <li><b>New rules for later runs.</b> The service does not repeat a run, so a difference will count only if it is larger than the spread between reruns with identical seeds, not only between seeds. Runs longer than 150 steps in SGD mode will clip the gradient, and exports after a loss above 2 are left out. A gradient difference under about 10% from a single readout is not interpreted.</li>
   <li><b>Dimuon's step rule.</b> Still unknown beyond step one.</li>
+  <li><b>Checks left open by Steps 20 and 21.</b> Score the hard examples at the weights each replay actually had at step 185, not at step 150, to see whether the same example spikes. And measure the cancellation ratio \(r\) from the per-pass gradient terms of a local copy of a looped block, since Tinker does not expose them.</li>
   <li><b>Out of reach on this account.</b> Anything that needs per-layer control or uploads. That includes a direct test of H2, which needs looped and ordinary layers trained separately, and the output-sensitivity test of H1, which needs edited adapters uploaded.</li>
 </ol>
 
@@ -1532,6 +1652,8 @@ $$\|\Delta B_1\|_F \le 1.29 \;\Rightarrow\; \text{learned}, \qquad \|\Delta B_1\
 <p>Running the single-task adapters for 250 steps makes the middle-of-loop shift larger. At convergence a \(k = 4\) adapter holds 0.128 to 0.168 more of its looped weight in layers 10 to 13 than the \(k = 2\) adapter, against a seed gap of 0.039. The \(k = 2\) adapter stops growing at a much smaller size, so hop count and amount of training cannot be told apart. One \(k = 4\) run collapsed at step 184 at the working rate, after it had learned the task. Replays from step 150 did not repeat the collapse at step 184, because the service gives a different update each time from the first step on. Runs at the full rate kept spiking, while clipped and half-rate runs spiked far less, one run each. Step 19 does not confirm that gap. The collapse grew the adapter by 2 to 3 times in layers 0 to 17 and left layers 18 to 23 nearly unchanged.</p>
 <p>The noise behind diverging replays is in the training update, not the forward pass. The forward pass and the loss repeat bit for bit, on the sampler and on the training service. Two gradient computations on the same batch differ by 7.9%, zero in the last layers and growing toward the input, with the loop no noisier than its depth predicts. One update from a saved state changes the next loss by up to 74%. The readout's 6 to 8% self-disagreement in Step 9 is the same size, so it may be service noise. The looped attention adapters are no closer to rank one than the first layers, and only the lasting collapse moved them toward rank one.</p>
 <p>Repeating the replay properly did not bring the collapse back. Twelve runs from a regenerated step-150 state, four each at the original settings, with clipping at 1500 and at half the rate, trained steps 151 to 250. None went above loss 2, and all ended at 1.00 on \(k = 4\). The arms spiked about equally, so the hint that clipping or a smaller step prevents collapse is not confirmed. The step-185 batch spiked in 11 of the 12 runs, so part of the spiking follows particular batches. The regenerated state was calmer than the original from the start, and zero collapses in four runs still allows a per-run chance of up to 0.53.</p>
+<p>The step-185 spikes come from one example. Scored at the step-150 weights, it has a loss of 8.627 and carries 0.89 of its batch's loss, and the model puts log-probability \(-0.006\) on the letter after three arrows where four were asked. Without it the batch mean falls from 0.302 to 0.034. Over the 3200 examples of steps 151 to 250 the top 1% carry 0.63 of the loss, and in all 32 the strongest wrong letter is the three-arrow one. An example's loss does not depend on its batch-mates, and none of 14 simple descriptors of the puzzle predicts which examples are hard. All of this is at the step-150 weights, not at the weights each replay had at step 185.</p>
+<p>A linear toy asks whether sharing a weight costs precision. A shared weight's gradient sums one term per pass, and its relative error is about the per-term error divided by the cancellation ratio \(r\) of that sum. Generic loops kept \(r\) between 0.39 and 1, with bfloat16 errors 0.92 to 1.38 times those of an unshared stack. Only loops built to cancel reached small \(r\), and there the error grew as \(1/r\). Noise injected into the backward pass grew toward the input as \(0.47\,\sigma\sqrt{m}\), where \(\sigma\) is the noise per operation and \(m\) the number of backward products crossed, with the loop where its depth puts it. The toy implies little for the real model, and \(r\) cannot be measured on Tinker.</p>
 
 <h2>Decisions so far</h2>
 <ul>
@@ -1583,6 +1705,9 @@ $$\|\Delta B_1\|_F \le 1.29 \;\Rightarrow\; \text{learned}, \qquad \|\Delta B_1\
   <li><b>"Clipping prevented the late collapse."</b> In Step 17 the clipped replay spiked less, but it was one run. Repeated four times per arm from a regenerated state, no arm collapsed and clipped runs spiked about as often as unclipped ones (Step 19).</li>
   <li><b>"A rate that learned is safe."</b> The working rate \(2.9 \times 10^{-4}\) learned the task and then collapsed at step 184. Short probes set the edge for short runs only.</li>
   <li><b>"If the loss repeats exactly, training repeats exactly."</b> Here the loss of a saved state repeats bit for bit, but the gradient computed from that same loss differs by 7.9% between identical calls. After one update the next loss differed by up to 74%.</li>
+  <li><b>"A batch that spikes is a bad batch."</b> The step-185 batch is ordinary apart from one example, which carries 0.89 of its loss. The same example gives the same loss in any batch or alone (Step 20).</li>
+  <li><b>"High-loss examples are random mistakes."</b> In all 32 of the top 1% the model's strongest wrong letter is the one three arrows on, one short of the four asked (Step 20).</li>
+  <li><b>"A shared weight's gradient is less precise because it adds up more terms."</b> In the toy it is as precise as the same terms kept separate, 0.92 to 1.38 times their error, unless the terms cancel (Step 21).</li>
   <li><b>"The model fails reverse lookup because it cannot find the answer."</b> Most of its errors are forward lookups. It does the familiar direction instead of the asked one.</li>
 </ul>
 
@@ -1602,6 +1727,9 @@ $$\|\Delta B_1\|_F \le 1.29 \;\Rightarrow\; \text{learned}, \qquad \|\Delta B_1\
   <li><b>Small evaluation sets.</b> Training runs are scored on 30 examples per task, so each accuracy has a standard error of up to 0.09.</li>
   <li><b>Small data at the start.</b> Step 9 uses three batches of 8 chats and Step 10 uses two seeds per task. In Step 9 the loss was about 9.2 nats per supervised token, so formatting tokens may dominate that gradient.</li>
   <li><b>Source of the gradient noise.</b> We know where the noise appears and how large it is, not what causes it. It was measured on one pair of clients at a fresh start, and whether the optimizer step adds noise of its own is untested.</li>
+  <li><b>Per-example losses at one set of weights.</b> Step 20 scores every example at the step-150 weights. The replays reached step 185 with different weights and logged only batch means, so which example spiked there was not measured.</li>
+  <li><b>What makes an example hard.</b> None of the 14 descriptors tried in Step 20 explains it. The model may respond to features not tried, such as token-level patterns or the order of particular lines.</li>
+  <li><b>A linear toy for precision.</b> Step 21's model is linear, normal and 16-dimensional, with no residual connections, nonlinearities, attention, gated message or LoRA factors. The real loop's cancellation ratio is unmeasured.</li>
   <li><b>Conditioning of the experts.</b> Singular values were stored only for the attention adapters, so the effective rank of the expert and output-layer adapters, which hold most of the parameters, is unknown.</li>
   <li><b>Experts.</b> Expert gradients come only from the experts a token was routed to. Three passes may reach more experts, which the saved norms cannot test.</li>
   <li><b>The control.</b> We do not know that reverse lookup is truly one hop inside the model.</li>
@@ -1628,6 +1756,8 @@ $$\|\Delta B_1\|_F \le 1.29 \;\Rightarrow\; \text{learned}, \qquad \|\Delta B_1\
   <li>Scripts <code>15_single_condition_long.py</code> and <code>16_collapse_replay.py</code> for Step 17. Note 12 (its 28 Nov update) and note 14 describe them. The numbers come from <code>artifacts/e2_single/long_tables.json</code>, <code>artifacts/e2_collapse/replay_tables.json</code> and the per-step losses in <code>artifacts/e2_single/sgd_k4_s0_long/train_log.jsonl</code>.</li>
   <li>Scripts <code>17_adapter_conditioning.py</code>, <code>18_forward_jitter.py</code> and <code>19_train_determinism.py</code> for Step 18. Notes 15, 16 and 17 describe them. The numbers come from <code>artifacts/conditioning/tables.json</code>, <code>artifacts/forward_jitter/tables.json</code> and <code>artifacts/train_determinism/tables.json</code>. Decision D-030 in <code>DECISIONS.md</code> sets the 10% rule.</li>
   <li>Script <code>20_collapse_replay2.py</code> for Step 19. Note 18 describes it. The numbers come from <code>artifacts/e2_collapse2/tables.json</code>. Decision D-031 in <code>DECISIONS.md</code> records what it changes.</li>
+  <li>Script <code>21_batch185_probe.py</code> for Step 20. Note 19 describes it. The numbers come from <code>artifacts/batch185/tables.json</code>, and the per-example losses of the chart from <code>artifacts/batch185/order_checks.json</code>.</li>
+  <li>Script <code>22_toy_precision.py</code> for Step 21. Note 20 describes it. The numbers come from <code>precision.json</code>, <code>cancellation.json</code>, <code>noise.json</code>, <code>worked.json</code> and <code>mpmath_check.json</code> in <code>artifacts/toy_precision/</code>.</li>
   <li>Hu et al. (2021), LoRA. Kingma and Ba (2015), Adam. Jordan (2024), Muon blog post. Cohen et al. (2021), edge of stability. Dehghani et al. (2019), Universal Transformers. Bai, Kolter and Koltun (2019), deep equilibrium models. Hayou, Ghosh and Yu (2024), LoRA+. These are cited from memory and were not re-read today.</li>
   <li>Simon et al., "There Will Be a Scientific Theory of Deep Learning" (arXiv 2604.21691). This framing paper was summarised in an earlier session and has not been re-read.</li>
 </ul>
@@ -1656,7 +1786,7 @@ $$\|\Delta B_1\|_F \le 1.29 \;\Rightarrow\; \text{learned}, \qquad \|\Delta B_1\
 <tr><td>\(M\)</td><td>Middle share, the fraction of the looped squared norm in layers 10 to 13</td></tr>
 <tr><td>\(\Delta_{\text{task}},\ \Delta_{\text{seed}}\)</td><td>Step 15. The \(k = 4\) adapter minus the \(k = 2\) adapter on one seed, and seed 1 minus seed 0 on one task</td></tr>
 <tr><td>\(\|\Delta B_1\|_F\)</td><td>Frobenius norm of the first update to \(B\) over all 24 layers</td></tr>
-<tr><td>H1, H2, H3</td><td>The project's three hypotheses, listed in the section after Step 19</td></tr>
+<tr><td>H1, H2, H3</td><td>The project's three hypotheses, listed in the section after Step 21</td></tr>
 <tr><td>\(h_k\)</td><td>Output of pass \(k\) through the looped layers</td></tr>
 <tr><td>\(\eta\)</td><td>Learning rate</td></tr>
 <tr><td>\(\lambda\)</td><td>Curvature of the loss. Its largest value is the sharpness</td></tr>
@@ -1664,8 +1794,12 @@ $$\|\Delta B_1\|_F \le 1.29 \;\Rightarrow\; \text{learned}, \qquad \|\Delta B_1\
 <tr><td>\(\sigma_i,\ p_i\)</td><td>Step 18. Singular values of a \(B\) matrix, largest first, and \(p_i = \sigma_i^2 / \sum_j \sigma_j^2\)</td></tr>
 <tr><td>Effective rank</td><td>\(\exp(-\sum_i p_i \log p_i)\). 1 for a rank-one matrix, 8 when all eight directions are equal</td></tr>
 <tr><td>Machine epsilon</td><td>Gap between 1 and the next number a format can store. \(2^{-7}\) for bfloat16, \(2^{-23}\) for float32</td></tr>
+<tr><td>\(g_t,\ r\)</td><td>Step 21. The gradient that loop pass \(t\) contributes to the shared weight, and the cancellation ratio \(\lVert \sum_t g_t \rVert_F / \sum_t \lVert g_t \rVert_F\)</td></tr>
+<tr><td>\(u\)</td><td>Unit roundoff, half the machine epsilon. \(2^{-8}\) for bfloat16</td></tr>
+<tr><td>\(\phi,\ D_K(\phi),\ s\)</td><td>Step 21. Phase gap between eigenvalues of the toy loop weight, the ratio \(r\) when every part of the gradient has that gap, and the offset in \(\phi = (2\pi/K)(1 - s)\)</td></tr>
+<tr><td>\(\sigma,\ m\)</td><td>Step 21. Size of the injected noise, and the number of backward matrix products between the output error and a layer</td></tr>
 </table></div>
-<p class="try">Colours in the training charts. <span style="color:var(--c-adamw);font-weight:600">AdamW</span>, <span style="color:var(--c-dimuon);font-weight:600">Dimuon</span> and <span style="color:var(--c-sgd);font-weight:600">SGD mode</span> keep one colour each. The orange shaded band is always the looped block. In Step 16, green is a run that learned and amber a run that collapsed. In Step 17, grey is the \(k = 2\) run. In Step 19, the grey band marks step 185.</p>
+<p class="try">Colours in the training charts. <span style="color:var(--c-adamw);font-weight:600">AdamW</span>, <span style="color:var(--c-dimuon);font-weight:600">Dimuon</span> and <span style="color:var(--c-sgd);font-weight:600">SGD mode</span> keep one colour each. The orange shaded band is always the looped block. In Step 16, green is a run that learned and amber a run that collapsed. In Step 17, grey is the \(k = 2\) run. In Step 19, the grey band marks step 185. In Step 21, orange is the shared gradient and blue the same terms kept separate, as for looped and ordinary layers elsewhere.</p>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
@@ -1778,7 +1912,40 @@ $$\|\Delta B_1\|_F \le 1.29 \;\Rightarrow\; \text{learned}, \qquad \|\Delta B_1\
   $("e5").addEventListener("input", draw5);
   $("r5").addEventListener("click", () => { $("e5").value = 4; draw5(); });
 
+
+  // Interactive 6: toy loop, bf16 error of the shared gradient against the cancellation ratio r.
+  // Aligned runs at gain 1 from artifacts/toy_precision/cancellation.json: [offset s, measured r, bf16 shared, bf16 separate terms].
+  const AL = {"2":[[1.0,1.0,0.005627,0.005627],[0.5,0.7071,0.006825,0.006338],[0.25,0.3827,0.01217,0.006535],[0.1,0.1568,0.02753,0.006231],[0.03,0.04825,0.08862,0.006195],[0.01,0.0188,0.2304,0.006329],[0.003,0.01149,0.3895,0.006095],[0.001,0.01106,0.3908,0.006488]],"3":[[1.0,1.0,0.005603,0.005361],[0.5,0.6667,0.007294,0.006445],[0.25,0.3335,0.01277,0.006649],[0.1,0.1277,0.0279,0.006411],[0.03,0.03805,0.09933,0.006614],[0.01,0.01524,0.2492,0.00644],[0.003,0.01018,0.3864,0.00664],[0.001,0.009232,0.3942,0.006165]],"6":[[1.0,1.0,0.005905,0.005187],[0.5,0.644,0.008481,0.007762],[0.25,0.3083,0.0159,0.008016],[0.1,0.1146,0.03699,0.007645],[0.03,0.03537,0.1176,0.007406],[0.01,0.01864,0.2267,0.007868],[0.003,0.01472,0.2536,0.007958],[0.001,0.01399,0.3054,0.007473]]};
+  function draw6() {
+    const K = $("k6a").checked ? 2 : $("k6c").checked ? 6 : 3, i = +$("s6").value, rows = AL[K], row = rows[i], u = Math.pow(2, -8);
+    const s = row[0], phi = 2 * Math.PI / K * (1 - s), D = s === 1 ? 1 : Math.abs(Math.sin(K * phi / 2) / (K * Math.sin(phi / 2)));
+    $("s6o").textContent = s;
+    const W = 660, H = 300, m = { l: 60, r: 84, t: 14, b: 44 };
+    const sx = r => m.l + (Math.log10(r) + 3) / 3 * (W - m.l - m.r), sy = e => H - m.b - (Math.log10(e) + 3) / 3 * (H - m.t - m.b);
+    let g = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="bf16 relative error of the shared gradient and of the separate terms against the cancellation ratio r, log scales, for K = ${K}">`;
+    g += `<rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="none" stroke="var(--line)"/>`;
+    [0.001, 0.01, 0.1, 1].forEach(t => { g += `<line x1="${sx(t)}" x2="${sx(t)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${sx(t)}" y="${H - m.b + 18}" text-anchor="middle">${t}</text>`;
+      g += `<line x1="${m.l}" x2="${W - m.r}" y1="${sy(t)}" y2="${sy(t)}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${m.l - 8}" y="${sy(t) + 4}" text-anchor="end">${t}</text>`; });
+    g += `<text x="${(m.l + W - m.r) / 2}" y="${H - 6}" text-anchor="middle">cancellation ratio r (log scale)</text>`;
+    g += `<text transform="translate(16 ${(H - m.b + m.t) / 2}) rotate(-90)" text-anchor="middle">bf16 relative error (log scale)</text>`;
+    g += `<line x1="${sx(u)}" x2="${sx(1)}" y1="${sy(1)}" y2="${sy(u)}" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${sx(u) - 6}" y="${sy(1) + 16}" text-anchor="end" style="fill:var(--muted);font-weight:600">u/r</text>`;
+    g += `<line x1="${sx(Math.max(D, 0.001))}" x2="${sx(Math.max(D, 0.001))}" y1="${m.t}" y2="${H - m.b}" stroke="var(--fg)" stroke-width="1" opacity="0.5"/><text x="${sx(Math.max(D, 0.001)) > W - m.r - 120 ? sx(Math.max(D, 0.001)) - 6 : sx(Math.max(D, 0.001)) + 6}" y="${H - m.b - 10}" text-anchor="${sx(Math.max(D, 0.001)) > W - m.r - 120 ? "end" : "start"}" style="fill:var(--fg)">predicted r = D_K(φ)</text>`;
+    rows.forEach((q, j) => { const big = j === i, rr = big ? 7 : 4.5;
+      g += `<circle cx="${sx(q[1])}" cy="${sy(q[3])}" r="${rr}" fill="${PLAIN}" stroke="var(--panel)" stroke-width="1.5"/>`;
+      g += `<circle cx="${sx(q[1])}" cy="${sy(q[2])}" r="${rr}" fill="${LOOP}" stroke="var(--panel)" stroke-width="1.5"/>`; });
+    g += `<text x="${sx(1) + 8}" y="${sy(rows[0][2]) + 22}" style="fill:${PLAIN};font-weight:600">separate</text>`;
+    g += `<text x="${sx(rows[7][1]) - 10}" y="${sy(rows[7][2]) - 10}" text-anchor="end" style="fill:${LOOP};font-weight:600">shared</text>`;
+    $("plot6").innerHTML = g + "</svg>";
+    $("read6").innerHTML = `<span>phase gap φ = (2π/K)(1 − s) = ${phi.toFixed(3)} rad   predicted r = D_K(φ) = ${D.toPrecision(3)}</span>` +
+      `<span>measured r = ${row[1]}   u/r = ${(u / row[1]).toPrecision(3)}</span>` +
+      `<span style="color:${LOOP}">shared gradient, bf16 error ${row[2]}</span>` +
+      `<span style="color:${PLAIN}">separate terms, bf16 error ${row[3]}   shared over separate = ${(row[2] / row[3]).toFixed(1)}</span>`;
+  }
+  ["k6a", "k6b", "k6c"].forEach(i => $(i).addEventListener("change", draw6));
+  $("s6").addEventListener("input", draw6);
+  $("r6").addEventListener("click", () => { $("k6b").checked = true; $("s6").value = 0; draw6(); });
+
   $("layers").innerHTML = Array.from({ length: 24 }, (_, i) => `<span class="${i >= 6 && i < 18 ? "l" : ""}" title="layer ${i}"></span>`).join("");
-  draw1(); draw2(); draw3(); draw4(); draw5();
+  draw1(); draw2(); draw3(); draw4(); draw5(); draw6();
 })();
 </script>

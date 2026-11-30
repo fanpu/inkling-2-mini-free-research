@@ -70,7 +70,7 @@ Details and sources are in the notes. Each line here has been checked by a scrip
 2. **Late instability in SGD mode.** The repeat set (note 18) saw no collapse in 12 runs, so the collapse rate and any benefit of clipping stay unmeasured. Telling them apart would need several regenerated states with a few runs each. Keep clipping in SGD-mode runs past 150 steps (D-029). The step-185 spike is one example answered one hop short (note 19). Open: what makes those examples hard.
 3. **Numerical probes.** Sampler jitter (note 16) and adapter conditioning (note 15) are done. The training noise is located in the backward pass (note 17). The toy precision study is done (note 20). Open: the mechanism of the noise on the real model, and whether per-pass gradient terms cancel there, which Tinker does not expose.
 4. **Dimuon step rule.** Still unknown beyond step one.
-5. **Orientation page.** Current through Step 18 (numerical noise).
+5. **Orientation page.** Current through Step 21 (replay repeats, one-hop-short examples, toy precision).
 
 ## Files
 
